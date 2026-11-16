@@ -1,0 +1,60 @@
+package com.example.terrariumcare.data.mappers
+
+import com.example.terrariumcare.data.local.entities.TerrariumEntity
+import com.example.terrariumcare.domain.model.Terrarium
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TerrariumMapperTest {
+
+    @Test
+    fun terrariumEntityToDomain_mapsAllFieldsCorrectly() {
+        val entity = TerrariumEntity(
+            id = 1L,
+            name = "Rainforest retreat",
+            habitatType = "Tropical",
+            location = "Study",
+            width = 60,
+            depth = 45,
+            height = 60,
+            photoUri = "/data/user/0/images/img_123.jpg"
+        )
+
+        val domain = entity.toDomainModel()
+
+        assertEquals(1L, domain.id)
+        assertEquals("Rainforest retreat", domain.name)
+        assertEquals("Tropical", domain.habitatType)
+        assertEquals("Study", domain.location)
+        assertEquals(60, domain.width)
+        assertEquals(45, domain.depth)
+        assertEquals(60, domain.height)
+        assertEquals("/data/user/0/images/img_123.jpg", domain.photoUri)
+        assertEquals("60 × 45 × 60 cm", domain.formattedDimensions)
+    }
+
+    @Test
+    fun terrariumDomainToEntity_mapsAllFieldsCorrectly() {
+        val domain = Terrarium(
+            id = 2L,
+            name = "Desert nook",
+            habitatType = "Arid",
+            location = "Living room",
+            width = 90,
+            depth = 45,
+            height = 45,
+            photoUri = "/data/user/0/images/img_456.jpg"
+        )
+
+        val entity = domain.toEntity()
+
+        assertEquals(2L, entity.id)
+        assertEquals("Desert nook", entity.name)
+        assertEquals("Arid", entity.habitatType)
+        assertEquals("Living room", entity.location)
+        assertEquals(90, entity.width)
+        assertEquals(45, entity.depth)
+        assertEquals(45, entity.height)
+        assertEquals("/data/user/0/images/img_456.jpg", entity.photoUri)
+    }
+}
