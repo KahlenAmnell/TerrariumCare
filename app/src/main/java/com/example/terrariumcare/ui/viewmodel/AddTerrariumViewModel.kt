@@ -1,5 +1,6 @@
 package com.example.terrariumcare.ui.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
@@ -15,11 +16,15 @@ import javax.inject.Inject
 @HiltViewModel
 class AddTerrariumViewModel @Inject constructor(
     private val repository: TerrariumRepository,
-    private val imageStorageManager: ImageStorageManager
+    private val imageStorageManager: ImageStorageManager,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    private val editTerrariumId: Long? = savedStateHandle.get<Long>("terrariumId")?.takeIf { it > 0 }
+    val isEditMode: Boolean = editTerrariumId != null
+
     val name = MutableStateFlow("")
-    val habitatType = MutableStateFlow("Tropical")
+    val habitatType = MutableStateFlow("Tropikalne")
     val location = MutableStateFlow("")
     val width = MutableStateFlow("")
     val depth = MutableStateFlow("")
@@ -28,6 +33,23 @@ class AddTerrariumViewModel @Inject constructor(
 
     private val _isError = MutableStateFlow(false)
     val isError: StateFlow<Boolean> = _isError.asStateFlow()
+
+    init {
+        if (editTerrariumId != null) {
+            viewModelScope.launch {
+                val entity = repository.getTerrariumById(editTerrariumId)
+                entity?.let {
+                    name.value = it.name
+                    habitatType.value = it.habitatType
+                    location.value = it.location
+                    width.value = if (it.width > 0) it.width.toString() else ""
+                    depth.value = if (it.depth > 0) it.depth.toString() else ""
+                    height.value = if (it.height > 0) it.height.toString() else ""
+                    photoUri.value = it.photoUri
+                }
+            }
+        }
+    }
 
     fun onNameChange(newValue: String) {
         name.value = newValue
@@ -74,6 +96,7 @@ class AddTerrariumViewModel @Inject constructor(
             }
 
             val entity = TerrariumEntity(
+                id = editTerrariumId ?: 0L,
                 name = name.value.trim(),
                 habitatType = habitatType.value,
                 location = location.value.trim(),
@@ -82,7 +105,12 @@ class AddTerrariumViewModel @Inject constructor(
                 height = height.value.toIntOrNull() ?: 0,
                 photoUri = internalPhotoPath
             )
-            repository.insertTerrarium(entity)
+
+            if (editTerrariumId != null) {
+                repository.updateTerrarium(entity)
+            } else {
+                repository.insertTerrarium(entity)
+            }
             onSuccess()
         }
     }

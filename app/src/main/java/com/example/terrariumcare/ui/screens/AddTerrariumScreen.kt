@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppDropdownField
@@ -47,8 +48,8 @@ import com.example.terrariumcare.ui.viewmodel.AddTerrariumViewModel
 
 @Composable
 fun AddTerrariumScreen(
-    viewModel: AddTerrariumViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    viewModel: AddTerrariumViewModel = hiltViewModel()
 ) {
     val name by viewModel.name.collectAsState()
     val habitatType by viewModel.habitatType.collectAsState()
@@ -60,6 +61,7 @@ fun AddTerrariumScreen(
     val photoUri by viewModel.photoUri.collectAsState()
 
     AddTerrariumContent(
+        isEditMode = viewModel.isEditMode,
         name = name,
         habitatType = habitatType,
         location = location,
@@ -100,7 +102,8 @@ fun AddTerrariumContent(
     onDepthChange: (String) -> Unit,
     onHeightChange: (String) -> Unit,
     onPhotoUriChange: (String?) -> Unit,
-    onSaveClick: () -> Unit
+    onSaveClick: () -> Unit,
+    isEditMode: Boolean = false
 ) {
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -121,7 +124,7 @@ fun AddTerrariumContent(
         ) {
             item {
                 Text(
-                    text = "DODAJ TERRARIUM",
+                    text = if (isEditMode) "EDYTUJ TERRARIUM" else "DODAJ TERRARIUM",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -291,7 +294,7 @@ fun AddTerrariumContent(
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 AppButton(
-                    text = "Stwórz terrarium",
+                    text = if (isEditMode) "Zapisz zmiany" else "Stwórz terrarium",
                     onClick = onSaveClick
                 )
             }

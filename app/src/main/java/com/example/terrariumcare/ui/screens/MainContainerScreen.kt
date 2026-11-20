@@ -92,10 +92,21 @@ fun MainContainerScreen(
                         navController.popBackStack()
                     },
                     onNavigateToEditTerrarium = { terrariumId ->
-                        // navigate to edit screen
+                        navController.navigate(Screen.EditTerrarium.createRoute(terrariumId))
                     },
                     onNavigateToAddAnimal = { _ -> },
                     onAnimalClick = { _ -> }
+                )
+            }
+
+            composable(
+                route = Screen.EditTerrarium.route,
+                arguments = listOf(navArgument("terrariumId") { type = NavType.LongType })
+            ) {
+                AddTerrariumScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
                 )
             }
 
