@@ -19,7 +19,7 @@ import java.time.LocalTime
 import javax.inject.Inject
 
 @HiltViewModel
-class TerrariumDetailViewModel @Inject constructor(
+class TerrariumDetailsViewModel @Inject constructor(
     private val repository: TerrariumRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
