@@ -121,7 +121,7 @@ fun AddTerrariumContent(
         ) {
             item {
                 Text(
-                    text = "ADD TERRARIUM",
+                    text = "DODAJ TERRARIUM",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -145,7 +145,7 @@ fun AddTerrariumContent(
                     if (!photoUri.isNullOrBlank()) {
                         AsyncImage(
                             model = photoUri,
-                            contentDescription = "Terrariumphoto",
+                            contentDescription = "Zdjęcie terrarium",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -162,9 +162,39 @@ fun AddTerrariumContent(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Add terrarium photo",
+                                text = "Dodaj zdjęcie terrarium",
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (photoUri.isNullOrBlank()) "Dodaj zdjęcie" else "Zmień zdjęcie",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -175,10 +205,10 @@ fun AddTerrariumContent(
                 AppTextField(
                     value = name,
                     onValueChange = onNameChange,
-                    label = "Terrarium name",
-                    placeholder = "Rainforest retreat",
+                    label = "Nazwa terrarium",
+                    placeholder = "Leśna oaza",
                     isError = isError,
-                    errorMessage = if (isError) "Name cannot be empty" else null
+                    errorMessage = if (isError) "Nazwa nie może być pusta" else null
                 )
             }
 
@@ -190,8 +220,8 @@ fun AddTerrariumContent(
                     Box(modifier = Modifier.weight(1f)) {
                         AppDropdownField(
                             selectedValue = habitatType,
-                            options = listOf("Tropical", "Arid", "Temperate", "Paludarium", "Other"),
-                            label = "Habitat type",
+                            options = listOf("Tropikalne", "Pustynne", "Umiarkowane", "Paludarium", "Inne"),
+                            label = "Typ środowiska",
                             onValueChanged = onHabitatTypeChange
                         )
                     }
@@ -199,8 +229,8 @@ fun AddTerrariumContent(
                         AppTextField(
                             value = location,
                             onValueChange = onLocationChange,
-                            label = "Location",
-                            placeholder = "Study",
+                            label = "Lokalizacja",
+                            placeholder = "Gabinet / Salon",
                             trailingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Place,
@@ -217,7 +247,7 @@ fun AddTerrariumContent(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Dimensions",
+                        text = "Wymiary",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -231,7 +261,7 @@ fun AddTerrariumContent(
                             AppTextField(
                                 value = width,
                                 onValueChange = onWidthChange,
-                                label = "Width",
+                                label = "Szerokość",
                                 trailingText = "cm",
                                 singleLine = true
                             )
@@ -240,7 +270,7 @@ fun AddTerrariumContent(
                             AppTextField(
                                 value = depth,
                                 onValueChange = onDepthChange,
-                                label = "Depth",
+                                label = "Głębokość",
                                 trailingText = "cm",
                                 singleLine = true
                             )
@@ -249,7 +279,7 @@ fun AddTerrariumContent(
                             AppTextField(
                                 value = height,
                                 onValueChange = onHeightChange,
-                                label = "Height",
+                                label = "Wysokość",
                                 trailingText = "cm",
                                 singleLine = true
                             )
@@ -261,7 +291,7 @@ fun AddTerrariumContent(
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 AppButton(
-                    text = "Create terrarium",
+                    text = "Stwórz terrarium",
                     onClick = onSaveClick
                 )
             }
@@ -274,9 +304,9 @@ fun AddTerrariumContent(
 fun AddTerrariumScreenPreview() {
     TerrariumCareTheme {
         AddTerrariumContent(
-            name = "Rainforest retreat",
-            habitatType = "Tropical",
-            location = "Study",
+            name = "Leśna oaza 60x45",
+            habitatType = "Tropikalne",
+            location = "Salon",
             width = "60",
             depth = "45",
             height = "60",

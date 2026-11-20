@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.ui.components.AppButton
+import com.example.terrariumcare.ui.components.AppTextField
 import com.example.terrariumcare.ui.components.TerrariumCard
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.TerrariumListViewModel
@@ -57,7 +58,7 @@ fun DashboardContent(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Your terrariums",
+                text = "Twoje terraria",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -87,7 +88,7 @@ fun DashboardContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             AppButton(
-                text = "+ Add terrarium",
+                text = "+ Dodaj terrarium",
                 onClick = onNavigateToAddTerrarium
             )
         }
