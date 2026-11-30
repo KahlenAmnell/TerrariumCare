@@ -1,5 +1,6 @@
 package com.example.terrariumcare.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,17 +20,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,10 +99,15 @@ fun AddTerrariumScreen(
         onTargetTempMaxChange = viewModel::onTargetTempMaxChange,
         onTargetHumidityMinChange = viewModel::onTargetHumidityMinChange,
         onTargetHumidityMaxChange = viewModel::onTargetHumidityMaxChange,
+        hasUnsavedChanges = viewModel::hasUnsavedChanges,
         onSaveClick = {
             viewModel.saveTerrarium {
                 onNavigateBack()
             }
+        },
+        onDiscard = {
+            viewModel.resetForm()
+            onNavigateBack()
         }
     )
 }
@@ -124,8 +138,39 @@ fun AddTerrariumContent(
     onTargetHumidityMinChange: (String) -> Unit = {},
     onTargetHumidityMaxChange: (String) -> Unit = {},
     onSaveClick: () -> Unit,
-    isEditMode: Boolean = false
+    isEditMode: Boolean = false,
+    hasUnsavedChanges: () -> Boolean = { false },
+    onDiscard: () -> Unit = {}
 ) {
+    var showExitDialog by remember { mutableStateOf(false) }
+    val requestBack = {
+        if (hasUnsavedChanges()) showExitDialog = true else onDiscard()
+    }
+    BackHandler(onBack = requestBack)
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("Niezapisane zmiany") },
+            text = { Text("Czy na pewno chcesz wyjść bez zapisania zmian?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitDialog = false
+                    onSaveClick()
+                }) { Text("Zapisz") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { showExitDialog = false }) { Text("Zostań") }
+                    TextButton(onClick = {
+                        showExitDialog = false
+                        onDiscard()
+                    }) { Text("Odrzuć zmiany") }
+                }
+            }
+        )
+    }
+
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
@@ -144,12 +189,22 @@ fun AddTerrariumContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Text(
-                    text = if (isEditMode) "EDYTUJ TERRARIUM" else "DODAJ TERRARIUM",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = requestBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Wstecz",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (isEditMode) "EDYTUJ TERRARIUM" else "DODAJ TERRARIUM",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
             }
 
             item {
@@ -193,7 +248,7 @@ fun AddTerrariumContent(
                         }
                     }
 
-                    Button(
+                    if (!photoUri.isNullOrBlank()) Button(
                         onClick = {
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -210,13 +265,13 @@ fun AddTerrariumContent(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.Add,
+                                imageVector = Icons.Default.Edit,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (photoUri.isNullOrBlank()) "Dodaj zdjęcie" else "Zmień zdjęcie",
+                                text = "Zmień zdjęcie",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )

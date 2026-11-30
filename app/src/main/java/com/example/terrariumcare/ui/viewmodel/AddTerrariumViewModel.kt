@@ -57,8 +57,38 @@ class AddTerrariumViewModel @Inject constructor(
                     targetHumidityMin.value = it.targetHumidityMin?.toString() ?: ""
                     targetHumidityMax.value = it.targetHumidityMax?.toString() ?: ""
                 }
+                initialSnapshot = currentSnapshot()
             }
         }
+    }
+
+    private fun currentSnapshot(): List<String?> = listOf(
+        name.value, habitatType.value, location.value, width.value, depth.value,
+        height.value, photoUri.value, targetTempMin.value, targetTempMax.value,
+        targetHumidityMin.value, targetHumidityMax.value
+    )
+
+    private var initialSnapshot: List<String?> = currentSnapshot()
+
+    /** True, jeśli użytkownik zmienił cokolwiek względem stanu początkowego formularza. */
+    fun hasUnsavedChanges(): Boolean = currentSnapshot() != initialSnapshot
+
+    /** Czyści formularz (ViewModel dodawania jest współdzielony w obrębie Activity). */
+    fun resetForm() {
+        if (isEditMode) return
+        name.value = ""
+        habitatType.value = "Tropikalne"
+        location.value = ""
+        width.value = ""
+        depth.value = ""
+        height.value = ""
+        photoUri.value = null
+        targetTempMin.value = ""
+        targetTempMax.value = ""
+        targetHumidityMin.value = ""
+        targetHumidityMax.value = ""
+        _isError.value = false
+        initialSnapshot = currentSnapshot()
     }
 
     fun onNameChange(newValue: String) {
@@ -141,6 +171,7 @@ class AddTerrariumViewModel @Inject constructor(
             } else {
                 repository.insertTerrarium(entity)
             }
+            resetForm()
             onSuccess()
         }
     }
