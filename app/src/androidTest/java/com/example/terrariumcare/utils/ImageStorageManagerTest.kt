@@ -1,10 +1,15 @@
 package com.example.terrariumcare.utils
 
 import android.content.Context
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,5 +44,39 @@ class ImageStorageManagerTest {
         val nonExistentPath = File(context.filesDir, "non_existent_file.jpg").absolutePath
         val result = imageStorageManager.deleteImageFromInternalStorage(nonExistentPath)
         assertFalse(result)
+    }
+
+    @Test
+    fun saveImageToInternalStorage_copiesFileIntoImagesDir() {
+        val source = File(context.cacheDir, "source_${System.nanoTime()}.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        val savedPath = imageStorageManager.saveImageToInternalStorage(Uri.fromFile(source).toString())
+
+        assertNotNull(savedPath)
+        val saved = File(savedPath!!)
+        assertTrue(saved.exists())
+        assertEquals(File(context.filesDir, "images").canonicalFile, saved.canonicalFile.parentFile)
+        assertArrayEquals(byteArrayOf(1, 2, 3), saved.readBytes())
+        assertTrue(source.exists())
+        saved.delete()
+        source.delete()
+    }
+
+    @Test
+    fun deleteImageFromInternalStorage_deletesOwnCopy() {
+        val dir = File(context.filesDir, "images").apply { mkdirs() }
+        val file = File(dir, "own_${System.nanoTime()}.jpg").apply { writeBytes(byteArrayOf(1)) }
+
+        assertTrue(imageStorageManager.deleteImageFromInternalStorage(file.absolutePath))
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun deleteImageFromInternalStorage_neverDeletesFilesOutsideImagesDir() {
+        val foreign = File(context.cacheDir, "foreign_${System.nanoTime()}.jpg").apply { writeBytes(byteArrayOf(1)) }
+
+        assertFalse(imageStorageManager.deleteImageFromInternalStorage(foreign.absolutePath))
+        assertTrue(foreign.exists())
+        foreign.delete()
     }
 }
