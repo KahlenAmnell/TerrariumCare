@@ -11,7 +11,9 @@ sealed class Screen(val route: String) {
     }
     object Animals : Screen("animals")
     object AddAnimal : Screen("add_animal")
-    object Animal : Screen("animal")
+    object Animal : Screen("animal/{animalId}") {
+        fun createRoute(animalId: Long) = "animal/$animalId"
+    }
     object Calendar : Screen("calendar")
     object AddCareEvent : Screen("add_care_event")
     object Settings : Screen("settings")
