@@ -13,5 +13,9 @@ data class TerrariumEntity(
     val width: Int,
     val depth: Int,
     val height: Int,
-    val photoUri: String? = null
+    val photoUri: String? = null,
+    val targetTempMin: Double? = null,
+    val targetTempMax: Double? = null,
+    val targetHumidityMin: Int? = null,
+    val targetHumidityMax: Int? = null
 )

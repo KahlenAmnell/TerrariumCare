@@ -23,29 +23,6 @@ class TerrariumListViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
-    fun addTerrarium(
-        name: String,
-        habitatType: String,
-        location: String,
-        width: Int,
-        depth: Int,
-        height: Int,
-        photoUri: String? = null
-    ) {
-        viewModelScope.launch {
-            val newTerrarium = TerrariumEntity(
-                name = name,
-                habitatType = habitatType,
-                location = location,
-                width = width,
-                depth = depth,
-                height = height,
-                photoUri = photoUri
-            )
-            repository.insertTerrarium(newTerrarium)
-        }
-    }
-
     fun deleteTerrarium(terrarium: TerrariumEntity) {
         viewModelScope.launch {
             repository.deleteTerrarium(terrarium)

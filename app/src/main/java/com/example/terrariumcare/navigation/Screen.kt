@@ -3,7 +3,12 @@ package com.example.terrariumcare.navigation
 sealed class Screen(val route: String) {
     object Dashboard : Screen("dashboard")
     object AddTerrarium : Screen("add_terrarium")
-    object Terrarium : Screen("terrarium")
+    object TerrariumDetails : Screen("terrarium_details/{terrariumId}") {
+        fun createRoute(terrariumId: Long) = "terrarium_details/$terrariumId"
+    }
+    object EditTerrarium : Screen("edit_terrarium/{terrariumId}") {
+        fun createRoute(terrariumId: Long) = "edit_terrarium/$terrariumId"
+    }
     object Animals : Screen("animals")
     object AddAnimal : Screen("add_animal")
     object Animal : Screen("animal")

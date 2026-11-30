@@ -16,7 +16,7 @@ import com.example.terrariumcare.data.local.entities.TerrariumEntity
 
 @Database(
     entities = [TerrariumEntity::class, AnimalEntity::class, LogEntryEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(DateConverters::class, EnumConverters::class)
@@ -36,7 +36,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "terrarium_care_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
                 INSTANCE = instance
                 instance
             }

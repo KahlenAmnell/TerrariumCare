@@ -22,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.terrariumcare.R
 import com.example.terrariumcare.navigation.Screen
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
@@ -66,13 +68,42 @@ fun MainContainerScreen(
                     onNavigateToAddTerrarium = {
                         navController.navigate(Screen.AddTerrarium.route)
                     },
-                    onTerrariumClick = { _ -> }
+                    onTerrariumClick = { terrariumId ->
+                        navController.navigate(Screen.TerrariumDetails.createRoute(terrariumId))
+                    }
                 )
             }
 
             composable(Screen.AddTerrarium.route) {
                 AddTerrariumScreen(
                     viewModel = addTerrariumViewModel,
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.TerrariumDetails.route,
+                arguments = listOf(navArgument("terrariumId") { type = NavType.LongType })
+            ) {
+                TerrariumDetailsScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToEditTerrarium = { terrariumId ->
+                        navController.navigate(Screen.EditTerrarium.createRoute(terrariumId))
+                    },
+                    onNavigateToAddAnimal = { _ -> },
+                    onAnimalClick = { _ -> }
+                )
+            }
+
+            composable(
+                route = Screen.EditTerrarium.route,
+                arguments = listOf(navArgument("terrariumId") { type = NavType.LongType })
+            ) {
+                AddTerrariumScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     }
