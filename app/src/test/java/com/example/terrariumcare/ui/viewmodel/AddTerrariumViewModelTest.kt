@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -182,5 +183,85 @@ class AddTerrariumViewModelTest {
         assertEquals(listOf("content://media/42"), images.saved)
         assertEquals(listOf<String?>("/files/images/a.jpg"), images.deleted)
         assertEquals("internal/content://media/42", repository.getTerrariumById(id)?.photoUri)
+    }
+
+    @Test
+    fun saveTerrarium_withTempMinGreaterThanMax_setsTemperatureErrorAndDoesNotSave() = runBlocking {
+        var successCalled = false
+        val vm = addViewModel()
+        vm.onNameChange("Test")
+        vm.onTargetTempMinChange("30")
+        vm.onTargetTempMaxChange("20")
+
+        vm.saveTerrarium { successCalled = true }
+
+        assertFalse(successCalled)
+        assertNotNull(vm.temperatureError.value)
+        assertTrue(repository.allTerrariums.first().isEmpty())
+    }
+
+    @Test
+    fun saveTerrarium_withHumidityAbove100_setsHumidityError() {
+        val vm = addViewModel()
+        vm.onNameChange("Test")
+        vm.onTargetHumidityMaxChange("120")
+
+        vm.saveTerrarium {}
+
+        assertNotNull(vm.humidityError.value)
+    }
+
+    @Test
+    fun saveTerrarium_withHumidityMinGreaterThanMax_setsHumidityError() {
+        val vm = addViewModel()
+        vm.onNameChange("Test")
+        vm.onTargetHumidityMinChange("80")
+        vm.onTargetHumidityMaxChange("60")
+
+        vm.saveTerrarium {}
+
+        assertNotNull(vm.humidityError.value)
+    }
+
+    @Test
+    fun saveTerrarium_withZeroOrNonNumericDimension_setsDimensionsError() {
+        val vm = addViewModel()
+        vm.onNameChange("Test")
+        vm.onWidthChange("0")
+
+        vm.saveTerrarium {}
+        assertNotNull(vm.dimensionsError.value)
+
+        vm.onWidthChange("abc")
+        vm.saveTerrarium {}
+        assertNotNull(vm.dimensionsError.value)
+    }
+
+    @Test
+    fun saveTerrarium_withEmptyOptionalFields_isValid() = runBlocking {
+        var successCalled = false
+        val vm = addViewModel()
+        vm.onNameChange("Tylko nazwa")
+
+        vm.saveTerrarium { successCalled = true }
+
+        assertTrue(successCalled)
+        assertNull(vm.dimensionsError.value)
+        assertNull(vm.temperatureError.value)
+        assertNull(vm.humidityError.value)
+    }
+
+    @Test
+    fun editingField_clearsItsError() {
+        val vm = addViewModel()
+        vm.onNameChange("Test")
+        vm.onTargetTempMinChange("30")
+        vm.onTargetTempMaxChange("20")
+        vm.saveTerrarium {}
+        assertNotNull(vm.temperatureError.value)
+
+        vm.onTargetTempMaxChange("35")
+
+        assertNull(vm.temperatureError.value)
     }
 }

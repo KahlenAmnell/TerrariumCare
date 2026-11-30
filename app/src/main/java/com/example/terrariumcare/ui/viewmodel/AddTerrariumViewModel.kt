@@ -41,6 +41,15 @@ class AddTerrariumViewModel @Inject constructor(
     private val _isError = MutableStateFlow(false)
     val isError: StateFlow<Boolean> = _isError.asStateFlow()
 
+    private val _dimensionsError = MutableStateFlow<String?>(null)
+    val dimensionsError: StateFlow<String?> = _dimensionsError.asStateFlow()
+
+    private val _temperatureError = MutableStateFlow<String?>(null)
+    val temperatureError: StateFlow<String?> = _temperatureError.asStateFlow()
+
+    private val _humidityError = MutableStateFlow<String?>(null)
+    val humidityError: StateFlow<String?> = _humidityError.asStateFlow()
+
     init {
         if (editTerrariumId != null) {
             viewModelScope.launch {
@@ -91,6 +100,9 @@ class AddTerrariumViewModel @Inject constructor(
         targetHumidityMin.value = ""
         targetHumidityMax.value = ""
         _isError.value = false
+        _dimensionsError.value = null
+        _temperatureError.value = null
+        _humidityError.value = null
         initialSnapshot = currentSnapshot()
     }
 
@@ -111,14 +123,17 @@ class AddTerrariumViewModel @Inject constructor(
 
     fun onWidthChange(newValue: String) {
         width.value = newValue
+        _dimensionsError.value = null
     }
 
     fun onDepthChange(newValue: String) {
         depth.value = newValue
+        _dimensionsError.value = null
     }
 
     fun onHeightChange(newValue: String) {
         height.value = newValue
+        _dimensionsError.value = null
     }
 
     fun onPhotoUriChange(newValue: String?) {
@@ -127,27 +142,63 @@ class AddTerrariumViewModel @Inject constructor(
 
     fun onTargetTempMinChange(newValue: String) {
         targetTempMin.value = newValue
+        _temperatureError.value = null
     }
 
     fun onTargetTempMaxChange(newValue: String) {
         targetTempMax.value = newValue
+        _temperatureError.value = null
     }
 
     fun onTargetHumidityMinChange(newValue: String) {
         targetHumidityMin.value = newValue
+        _humidityError.value = null
     }
 
     fun onTargetHumidityMaxChange(newValue: String) {
         targetHumidityMax.value = newValue
+        _humidityError.value = null
+    }
+
+    /** Waliduje formularz i ustawia komunikaty błędów. Zwraca true, gdy dane są poprawne. */
+    private fun validate(): Boolean {
+        _isError.value = name.value.isBlank()
+
+        val dimensions = listOf(width.value, depth.value, height.value)
+        _dimensionsError.value = if (dimensions.any { it.isNotBlank() && (it.toIntOrNull() ?: 0) <= 0 }) {
+            "Wymiary muszą być dodatnimi liczbami całkowitymi"
+        } else null
+
+        val tempMin = targetTempMin.value.toDoubleOrNull()
+        val tempMax = targetTempMax.value.toDoubleOrNull()
+        _temperatureError.value = when {
+            targetTempMin.value.isNotBlank() && tempMin == null ||
+                targetTempMax.value.isNotBlank() && tempMax == null ->
+                "Temperatura musi być liczbą"
+            tempMin != null && tempMax != null && tempMin > tempMax ->
+                "Temperatura minimalna nie może być większa od maksymalnej"
+            else -> null
+        }
+
+        val humMin = targetHumidityMin.value.toIntOrNull()
+        val humMax = targetHumidityMax.value.toIntOrNull()
+        _humidityError.value = when {
+            targetHumidityMin.value.isNotBlank() && humMin == null ||
+                targetHumidityMax.value.isNotBlank() && humMax == null ->
+                "Wilgotność musi być liczbą całkowitą"
+            (humMin != null && humMin !in 0..100) || (humMax != null && humMax !in 0..100) ->
+                "Wilgotność musi mieścić się w zakresie 0–100%"
+            humMin != null && humMax != null && humMin > humMax ->
+                "Wilgotność minimalna nie może być większa od maksymalnej"
+            else -> null
+        }
+
+        return !_isError.value && _dimensionsError.value == null &&
+            _temperatureError.value == null && _humidityError.value == null
     }
 
     fun saveTerrarium(onSuccess: () -> Unit) {
-        if (name.value.isBlank()) {
-            _isError.value = true
-            return
-        }
-
-        _isError.value = false
+        if (!validate()) return
 
         viewModelScope.launch {
             val selectedPhoto = photoUri.value

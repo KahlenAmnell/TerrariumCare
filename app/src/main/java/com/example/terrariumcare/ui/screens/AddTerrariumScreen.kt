@@ -74,6 +74,9 @@ fun AddTerrariumScreen(
     val depth by viewModel.depth.collectAsState()
     val height by viewModel.height.collectAsState()
     val isError by viewModel.isError.collectAsState()
+    val dimensionsError by viewModel.dimensionsError.collectAsState()
+    val temperatureError by viewModel.temperatureError.collectAsState()
+    val humidityError by viewModel.humidityError.collectAsState()
     val photoUri by viewModel.photoUri.collectAsState()
 
     val targetTempMin by viewModel.targetTempMin.collectAsState()
@@ -95,6 +98,9 @@ fun AddTerrariumScreen(
         targetHumidityMin = targetHumidityMin,
         targetHumidityMax = targetHumidityMax,
         isError = isError,
+        dimensionsError = dimensionsError,
+        temperatureError = temperatureError,
+        humidityError = humidityError,
         onNameChange = viewModel::onNameChange,
         onHabitatTypeChange = viewModel::onHabitatTypeChange,
         onLocationChange = viewModel::onLocationChange,
@@ -133,6 +139,9 @@ fun AddTerrariumContent(
     targetHumidityMin: String = "",
     targetHumidityMax: String = "",
     isError: Boolean,
+    dimensionsError: String? = null,
+    temperatureError: String? = null,
+    humidityError: String? = null,
     onNameChange: (String) -> Unit,
     onHabitatTypeChange: (String) -> Unit,
     onLocationChange: (String) -> Unit,
@@ -408,7 +417,8 @@ fun AddTerrariumContent(
                                 onValueChange = onWidthChange,
                                 label = "Szerokość",
                                 trailingText = "cm",
-                                singleLine = true
+                                singleLine = true,
+                                isError = dimensionsError != null
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
@@ -417,7 +427,8 @@ fun AddTerrariumContent(
                                 onValueChange = onDepthChange,
                                 label = "Głębokość",
                                 trailingText = "cm",
-                                singleLine = true
+                                singleLine = true,
+                                isError = dimensionsError != null
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
@@ -426,10 +437,12 @@ fun AddTerrariumContent(
                                 onValueChange = onHeightChange,
                                 label = "Wysokość",
                                 trailingText = "cm",
-                                singleLine = true
+                                singleLine = true,
+                                isError = dimensionsError != null
                             )
                         }
                     }
+                    FormErrorText(dimensionsError)
                 }
             }
 
@@ -452,7 +465,8 @@ fun AddTerrariumContent(
                                 onValueChange = onTargetTempMinChange,
                                 label = "Temp. min",
                                 trailingText = "°C",
-                                singleLine = true
+                                singleLine = true,
+                                isError = temperatureError != null
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
@@ -461,10 +475,12 @@ fun AddTerrariumContent(
                                 onValueChange = onTargetTempMaxChange,
                                 label = "Temp. max",
                                 trailingText = "°C",
-                                singleLine = true
+                                singleLine = true,
+                                isError = temperatureError != null
                             )
                         }
                     }
+                    FormErrorText(temperatureError)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -476,7 +492,8 @@ fun AddTerrariumContent(
                                 onValueChange = onTargetHumidityMinChange,
                                 label = "Wilgotność min",
                                 trailingText = "%",
-                                singleLine = true
+                                singleLine = true,
+                                isError = humidityError != null
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
@@ -485,10 +502,12 @@ fun AddTerrariumContent(
                                 onValueChange = onTargetHumidityMaxChange,
                                 label = "Wilgotność max",
                                 trailingText = "%",
-                                singleLine = true
+                                singleLine = true,
+                                isError = humidityError != null
                             )
                         }
                     }
+                    FormErrorText(humidityError)
                 }
             }
 
@@ -538,3 +557,14 @@ private fun requiredCameraPermissions(): Array<String> =
     } else {
         arrayOf(Manifest.permission.CAMERA)
     }
+
+@Composable
+private fun FormErrorText(message: String?) {
+    if (message != null) {
+        Text(
+            text = message,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.error
+        )
+    }
+}
