@@ -1,6 +1,14 @@
 package com.example.terrariumcare.ui.screens
 
+import android.Manifest
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.core.content.FileProvider
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -171,12 +179,70 @@ fun AddTerrariumContent(
         )
     }
 
+    val context = LocalContext.current
+    var showPhotoSourceDialog by remember { mutableStateOf(false) }
+    var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
+
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
-            onPhotoUriChange(uri?.toString())
+            if (uri != null) onPhotoUriChange(uri.toString())
         }
     )
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+        onResult = { success ->
+            if (success) onPhotoUriChange(pendingCameraUri)
+            pendingCameraUri = null
+        }
+    )
+
+    val launchCamera = {
+        val uri = createCameraImageUri(context)
+        pendingCameraUri = uri.toString()
+        cameraLauncher.launch(uri)
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted ->
+            if (granted) {
+                launchCamera()
+            } else {
+                Toast.makeText(
+                    context,
+                    "Brak zgody na użycie aparatu",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    )
+
+    if (showPhotoSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showPhotoSourceDialog = false },
+            title = { Text("Zdjęcie terrarium") },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        showPhotoSourceDialog = false
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }) { Text("Wybierz z galerii") }
+                    TextButton(onClick = {
+                        showPhotoSourceDialog = false
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }) { Text("Zrób zdjęcie") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPhotoSourceDialog = false }) { Text("Anuluj") }
+            }
+        )
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -214,11 +280,7 @@ fun AddTerrariumContent(
                         .height(180.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.secondaryContainer)
-                        .clickable {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
+                        .clickable { showPhotoSourceDialog = true },
                     contentAlignment = Alignment.Center
                 ) {
                     if (!photoUri.isNullOrBlank()) {
@@ -249,11 +311,7 @@ fun AddTerrariumContent(
                     }
 
                     if (!photoUri.isNullOrBlank()) Button(
-                        onClick = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
+                        onClick = { showPhotoSourceDialog = true },
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
@@ -464,4 +522,10 @@ fun AddTerrariumScreenPreview() {
             onSaveClick = {}
         )
     }
+}
+
+private fun createCameraImageUri(context: Context): Uri {
+    val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+    val file = File.createTempFile("photo_", ".jpg", dir)
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 }
