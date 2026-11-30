@@ -31,6 +31,11 @@ class AddTerrariumViewModel @Inject constructor(
     val height = MutableStateFlow("")
     val photoUri = MutableStateFlow<String?>(null)
 
+    val targetTempMin = MutableStateFlow("")
+    val targetTempMax = MutableStateFlow("")
+    val targetHumidityMin = MutableStateFlow("")
+    val targetHumidityMax = MutableStateFlow("")
+
     private val _isError = MutableStateFlow(false)
     val isError: StateFlow<Boolean> = _isError.asStateFlow()
 
@@ -46,6 +51,11 @@ class AddTerrariumViewModel @Inject constructor(
                     depth.value = if (it.depth > 0) it.depth.toString() else ""
                     height.value = if (it.height > 0) it.height.toString() else ""
                     photoUri.value = it.photoUri
+
+                    targetTempMin.value = it.targetTempMin?.toInt()?.toString() ?: ""
+                    targetTempMax.value = it.targetTempMax?.toInt()?.toString() ?: ""
+                    targetHumidityMin.value = it.targetHumidityMin?.toString() ?: ""
+                    targetHumidityMax.value = it.targetHumidityMax?.toString() ?: ""
                 }
             }
         }
@@ -82,6 +92,22 @@ class AddTerrariumViewModel @Inject constructor(
         photoUri.value = newValue
     }
 
+    fun onTargetTempMinChange(newValue: String) {
+        targetTempMin.value = newValue
+    }
+
+    fun onTargetTempMaxChange(newValue: String) {
+        targetTempMax.value = newValue
+    }
+
+    fun onTargetHumidityMinChange(newValue: String) {
+        targetHumidityMin.value = newValue
+    }
+
+    fun onTargetHumidityMaxChange(newValue: String) {
+        targetHumidityMax.value = newValue
+    }
+
     fun saveTerrarium(onSuccess: () -> Unit) {
         if (name.value.isBlank()) {
             _isError.value = true
@@ -103,7 +129,11 @@ class AddTerrariumViewModel @Inject constructor(
                 width = width.value.toIntOrNull() ?: 0,
                 depth = depth.value.toIntOrNull() ?: 0,
                 height = height.value.toIntOrNull() ?: 0,
-                photoUri = internalPhotoPath
+                photoUri = internalPhotoPath,
+                targetTempMin = targetTempMin.value.toDoubleOrNull(),
+                targetTempMax = targetTempMax.value.toDoubleOrNull(),
+                targetHumidityMin = targetHumidityMin.value.toIntOrNull(),
+                targetHumidityMax = targetHumidityMax.value.toIntOrNull()
             )
 
             if (editTerrariumId != null) {

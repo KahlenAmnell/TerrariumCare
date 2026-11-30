@@ -60,6 +60,11 @@ fun AddTerrariumScreen(
     val isError by viewModel.isError.collectAsState()
     val photoUri by viewModel.photoUri.collectAsState()
 
+    val targetTempMin by viewModel.targetTempMin.collectAsState()
+    val targetTempMax by viewModel.targetTempMax.collectAsState()
+    val targetHumidityMin by viewModel.targetHumidityMin.collectAsState()
+    val targetHumidityMax by viewModel.targetHumidityMax.collectAsState()
+
     AddTerrariumContent(
         isEditMode = viewModel.isEditMode,
         name = name,
@@ -69,6 +74,10 @@ fun AddTerrariumScreen(
         depth = depth,
         height = height,
         photoUri = photoUri,
+        targetTempMin = targetTempMin,
+        targetTempMax = targetTempMax,
+        targetHumidityMin = targetHumidityMin,
+        targetHumidityMax = targetHumidityMax,
         isError = isError,
         onNameChange = viewModel::onNameChange,
         onHabitatTypeChange = viewModel::onHabitatTypeChange,
@@ -77,6 +86,10 @@ fun AddTerrariumScreen(
         onDepthChange = viewModel::onDepthChange,
         onHeightChange = viewModel::onHeightChange,
         onPhotoUriChange = viewModel::onPhotoUriChange,
+        onTargetTempMinChange = viewModel::onTargetTempMinChange,
+        onTargetTempMaxChange = viewModel::onTargetTempMaxChange,
+        onTargetHumidityMinChange = viewModel::onTargetHumidityMinChange,
+        onTargetHumidityMaxChange = viewModel::onTargetHumidityMaxChange,
         onSaveClick = {
             viewModel.saveTerrarium {
                 onNavigateBack()
@@ -94,6 +107,10 @@ fun AddTerrariumContent(
     depth: String,
     height: String,
     photoUri: String?,
+    targetTempMin: String = "",
+    targetTempMax: String = "",
+    targetHumidityMin: String = "",
+    targetHumidityMax: String = "",
     isError: Boolean,
     onNameChange: (String) -> Unit,
     onHabitatTypeChange: (String) -> Unit,
@@ -102,6 +119,10 @@ fun AddTerrariumContent(
     onDepthChange: (String) -> Unit,
     onHeightChange: (String) -> Unit,
     onPhotoUriChange: (String?) -> Unit,
+    onTargetTempMinChange: (String) -> Unit = {},
+    onTargetTempMaxChange: (String) -> Unit = {},
+    onTargetHumidityMinChange: (String) -> Unit = {},
+    onTargetHumidityMaxChange: (String) -> Unit = {},
     onSaveClick: () -> Unit,
     isEditMode: Boolean = false
 ) {
@@ -292,6 +313,65 @@ fun AddTerrariumContent(
             }
 
             item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Docelowy klimat (Wymagania)",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            AppTextField(
+                                value = targetTempMin,
+                                onValueChange = onTargetTempMinChange,
+                                label = "Temp. min",
+                                trailingText = "°C",
+                                singleLine = true
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            AppTextField(
+                                value = targetTempMax,
+                                onValueChange = onTargetTempMaxChange,
+                                label = "Temp. max",
+                                trailingText = "°C",
+                                singleLine = true
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            AppTextField(
+                                value = targetHumidityMin,
+                                onValueChange = onTargetHumidityMinChange,
+                                label = "Wilgotność min",
+                                trailingText = "%",
+                                singleLine = true
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            AppTextField(
+                                value = targetHumidityMax,
+                                onValueChange = onTargetHumidityMaxChange,
+                                label = "Wilgotność max",
+                                trailingText = "%",
+                                singleLine = true
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
                 Spacer(modifier = Modifier.height(16.dp))
                 AppButton(
                     text = if (isEditMode) "Zapisz zmiany" else "Stwórz terrarium",
@@ -314,6 +394,10 @@ fun AddTerrariumScreenPreview() {
             depth = "45",
             height = "60",
             photoUri = null,
+            targetTempMin = "22",
+            targetTempMax = "26",
+            targetHumidityMin = "65",
+            targetHumidityMax = "80",
             isError = false,
             onNameChange = {},
             onHabitatTypeChange = {},

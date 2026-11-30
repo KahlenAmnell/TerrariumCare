@@ -11,7 +11,11 @@ fun TerrariumEntity.toDomainModel(): Terrarium = Terrarium(
     width = width,
     depth = depth,
     height = height,
-    photoUri = photoUri
+    photoUri = photoUri,
+    targetTempMin = targetTempMin,
+    targetTempMax = targetTempMax,
+    targetHumidityMin = targetHumidityMin,
+    targetHumidityMax = targetHumidityMax
 )
 
 fun Terrarium.toEntity(): TerrariumEntity = TerrariumEntity(
@@ -22,5 +26,9 @@ fun Terrarium.toEntity(): TerrariumEntity = TerrariumEntity(
     width = width,
     depth = depth,
     height = height,
-    photoUri = photoUri
+    photoUri = photoUri,
+    targetTempMin = targetTempMin,
+    targetTempMax = targetTempMax,
+    targetHumidityMin = targetHumidityMin,
+    targetHumidityMax = targetHumidityMax
 )

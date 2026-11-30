@@ -17,7 +17,11 @@ class TerrariumMapperTest {
             width = 60,
             depth = 45,
             height = 60,
-            photoUri = "/data/user/0/images/img_123.jpg"
+            photoUri = "/data/user/0/images/img_123.jpg",
+            targetTempMin = 22.0,
+            targetTempMax = 26.0,
+            targetHumidityMin = 65,
+            targetHumidityMax = 80
         )
 
         val domain = entity.toDomainModel()
@@ -31,6 +35,8 @@ class TerrariumMapperTest {
         assertEquals(60, domain.height)
         assertEquals("/data/user/0/images/img_123.jpg", domain.photoUri)
         assertEquals("60 × 45 × 60 cm", domain.formattedDimensions)
+        assertEquals("Docelowo 22–26 °C", domain.formattedTargetTemp)
+        assertEquals("Docelowo 65–80%", domain.formattedTargetHumidity)
     }
 
     @Test
@@ -43,7 +49,11 @@ class TerrariumMapperTest {
             width = 90,
             depth = 45,
             height = 45,
-            photoUri = "/data/user/0/images/img_456.jpg"
+            photoUri = "/data/user/0/images/img_456.jpg",
+            targetTempMin = 28.0,
+            targetTempMax = 34.0,
+            targetHumidityMin = 30,
+            targetHumidityMax = 45
         )
 
         val entity = domain.toEntity()
@@ -56,5 +66,9 @@ class TerrariumMapperTest {
         assertEquals(45, entity.depth)
         assertEquals(45, entity.height)
         assertEquals("/data/user/0/images/img_456.jpg", entity.photoUri)
+        assertEquals(28.0, entity.targetTempMin!!, 0.01)
+        assertEquals(34.0, entity.targetTempMax!!, 0.01)
+        assertEquals(30, entity.targetHumidityMin)
+        assertEquals(45, entity.targetHumidityMax)
     }
 }

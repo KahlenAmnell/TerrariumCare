@@ -402,7 +402,7 @@ fun TerrariumDetailsContent(
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "Docelowo 22–26 °C",
+                                    text = terrarium.formattedTargetTemp,
                                     fontSize = 10.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -438,7 +438,7 @@ fun TerrariumDetailsContent(
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "Docelowo 65–80%",
+                                    text = terrarium.formattedTargetHumidity,
                                     fontSize = 10.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -557,7 +557,11 @@ fun TerrariumDetailsScreenPreview() {
         width = 60,
         depth = 45,
         height = 60,
-        photoUri = null
+        photoUri = null,
+        targetTempMin = 22.0,
+        targetTempMax = 26.0,
+        targetHumidityMin = 65,
+        targetHumidityMax = 80
     )
 
     TerrariumCareTheme {
