@@ -3,6 +3,7 @@ package com.example.terrariumcare.data.mappers
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.domain.model.Terrarium
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TerrariumMapperTest {
@@ -70,5 +71,35 @@ class TerrariumMapperTest {
         assertEquals(34.0, entity.targetTempMax!!, 0.01)
         assertEquals(30, entity.targetHumidityMin)
         assertEquals(45, entity.targetHumidityMax)
+    }
+
+    @Test
+    fun nullableFields_staysNullInBothDirections() {
+        val entity = TerrariumEntity(
+            id = 3L, name = "Minimal", habitatType = "Inne", location = "",
+            width = 0, depth = 0, height = 0
+        )
+
+        val domain = entity.toDomainModel()
+
+        assertNull(domain.photoUri)
+        assertNull(domain.targetTempMin)
+        assertNull(domain.targetTempMax)
+        assertNull(domain.targetHumidityMin)
+        assertNull(domain.targetHumidityMax)
+        assertEquals("Brak określonego celu", domain.formattedTargetTemp)
+        assertEquals(entity, domain.toEntity())
+    }
+
+    @Test
+    fun roundTrip_preservesEntity() {
+        val entity = TerrariumEntity(
+            id = 4L, name = "Pełne", habitatType = "Paludarium", location = "Gabinet",
+            width = 80, depth = 40, height = 50, photoUri = "/img.jpg",
+            targetTempMin = 20.5, targetTempMax = 25.0,
+            targetHumidityMin = 50, targetHumidityMax = 70
+        )
+
+        assertEquals(entity, entity.toDomainModel().toEntity())
     }
 }

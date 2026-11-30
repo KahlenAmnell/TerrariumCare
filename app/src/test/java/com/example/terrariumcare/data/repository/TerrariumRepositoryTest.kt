@@ -77,6 +77,31 @@ class TerrariumRepositoryTest {
         val result = repository.getTerrariumById(1L)
         assertNull(result)
     }
+
+    @Test
+    fun updateTerrarium_replacesExistingTerrarium() = runBlocking {
+        val original = TerrariumEntity(id = 1L, name = "Stare", habitatType = "T", location = "L", width = 1, depth = 1, height = 1)
+        repository.insertTerrarium(original)
+
+        repository.updateTerrarium(original.copy(name = "Nowe", width = 50))
+
+        val result = repository.getTerrariumById(1L)
+        assertEquals("Nowe", result?.name)
+        assertEquals(50, result?.width)
+    }
+
+    @Test
+    fun observeTerrariumById_emitsUpdatesAndNullAfterDelete() = runBlocking {
+        val terrarium = TerrariumEntity(id = 1L, name = "A", habitatType = "T", location = "L", width = 1, depth = 1, height = 1)
+        repository.insertTerrarium(terrarium)
+        assertEquals("A", repository.observeTerrariumById(1L).first()?.name)
+
+        repository.updateTerrarium(terrarium.copy(name = "B"))
+        assertEquals("B", repository.observeTerrariumById(1L).first()?.name)
+
+        repository.deleteTerrariumById(1L)
+        assertNull(repository.observeTerrariumById(1L).first())
+    }
 }
 
 private class FakeTerrariumDao : TerrariumDao {
