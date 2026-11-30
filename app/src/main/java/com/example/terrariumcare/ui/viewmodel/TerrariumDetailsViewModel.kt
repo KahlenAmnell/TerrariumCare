@@ -7,6 +7,7 @@ import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.data.mappers.toDomainModel
 import com.example.terrariumcare.data.repository.TerrariumRepository
 import com.example.terrariumcare.domain.model.Terrarium
+import com.example.terrariumcare.utils.ImageStorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +22,7 @@ import javax.inject.Inject
 @HiltViewModel
 class TerrariumDetailsViewModel @Inject constructor(
     private val repository: TerrariumRepository,
+    private val imageStorageManager: ImageStorageManager,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -53,7 +55,9 @@ class TerrariumDetailsViewModel @Inject constructor(
 
     fun deleteTerrarium(onDeleted: () -> Unit) {
         viewModelScope.launch {
+            val photoPath = repository.getTerrariumById(terrariumId)?.photoUri
             repository.deleteTerrariumById(terrariumId)
+            imageStorageManager.deleteImageFromInternalStorage(photoPath)
             onDeleted()
         }
     }

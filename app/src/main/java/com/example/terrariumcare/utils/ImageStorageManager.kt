@@ -44,7 +44,9 @@ class ImageStorageManagerImpl @Inject constructor(
         if (filePath.isNullOrBlank()) return false
         return try {
             val file = File(filePath)
-            if (file.exists()) file.delete() else false
+            // Usuwamy wyłącznie własne kopie z filesDir/images - nigdy plików spoza tego folderu.
+            val isOwnCopy = file.canonicalFile.parentFile == getInternalImagesDir().canonicalFile
+            if (isOwnCopy && file.exists()) file.delete() else false
         } catch (e: Exception) {
             e.printStackTrace()
             false

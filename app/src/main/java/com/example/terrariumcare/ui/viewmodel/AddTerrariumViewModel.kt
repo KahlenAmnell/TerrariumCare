@@ -23,6 +23,8 @@ class AddTerrariumViewModel @Inject constructor(
     private val editTerrariumId: Long? = savedStateHandle.get<Long>("terrariumId")?.takeIf { it > 0 }
     val isEditMode: Boolean = editTerrariumId != null
 
+    private var storedPhotoPath: String? = null
+
     val name = MutableStateFlow("")
     val habitatType = MutableStateFlow("Tropikalne")
     val location = MutableStateFlow("")
@@ -51,6 +53,7 @@ class AddTerrariumViewModel @Inject constructor(
                     depth.value = if (it.depth > 0) it.depth.toString() else ""
                     height.value = if (it.height > 0) it.height.toString() else ""
                     photoUri.value = it.photoUri
+                    storedPhotoPath = it.photoUri
 
                     targetTempMin.value = it.targetTempMin?.toInt()?.toString() ?: ""
                     targetTempMax.value = it.targetTempMax?.toInt()?.toString() ?: ""
@@ -147,8 +150,14 @@ class AddTerrariumViewModel @Inject constructor(
         _isError.value = false
 
         viewModelScope.launch {
-            val internalPhotoPath = photoUri.value?.let { rawUri ->
-                imageStorageManager.saveImageToInternalStorage(rawUri) ?: rawUri
+            val selectedPhoto = photoUri.value
+            val photoChanged = selectedPhoto != storedPhotoPath
+            val internalPhotoPath = if (photoChanged) {
+                selectedPhoto?.let { rawUri ->
+                    imageStorageManager.saveImageToInternalStorage(rawUri) ?: rawUri
+                }
+            } else {
+                selectedPhoto
             }
 
             val entity = TerrariumEntity(
@@ -168,6 +177,10 @@ class AddTerrariumViewModel @Inject constructor(
 
             if (editTerrariumId != null) {
                 repository.updateTerrarium(entity)
+                if (photoChanged) {
+                    imageStorageManager.deleteImageFromInternalStorage(storedPhotoPath)
+                    storedPhotoPath = internalPhotoPath
+                }
             } else {
                 repository.insertTerrarium(entity)
             }

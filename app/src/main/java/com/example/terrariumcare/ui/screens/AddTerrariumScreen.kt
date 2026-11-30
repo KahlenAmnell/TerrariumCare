@@ -1,14 +1,13 @@
 package com.example.terrariumcare.ui.screens
 
 import android.Manifest
-import android.content.Context
-import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.core.content.FileProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
-import java.io.File
+import com.example.terrariumcare.utils.createGalleryImageUri
+import com.example.terrariumcare.utils.deleteEmptyGalleryEntry
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -193,21 +192,30 @@ fun AddTerrariumContent(
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
         onResult = { success ->
-            if (success) onPhotoUriChange(pendingCameraUri)
+            val captured = pendingCameraUri
+            if (success) {
+                onPhotoUriChange(captured)
+            } else if (captured != null) {
+                deleteEmptyGalleryEntry(context, android.net.Uri.parse(captured))
+            }
             pendingCameraUri = null
         }
     )
 
     val launchCamera = {
-        val uri = createCameraImageUri(context)
-        pendingCameraUri = uri.toString()
-        cameraLauncher.launch(uri)
+        val uri = createGalleryImageUri(context)
+        if (uri != null) {
+            pendingCameraUri = uri.toString()
+            cameraLauncher.launch(uri)
+        } else {
+            Toast.makeText(context, "Nie udało się przygotować zdjęcia", Toast.LENGTH_SHORT).show()
+        }
     }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { granted ->
-            if (granted) {
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        onResult = { results ->
+            if (results.values.all { it }) {
                 launchCamera()
             } else {
                 Toast.makeText(
@@ -233,7 +241,7 @@ fun AddTerrariumContent(
                     }) { Text("Wybierz z galerii") }
                     TextButton(onClick = {
                         showPhotoSourceDialog = false
-                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        cameraPermissionLauncher.launch(requiredCameraPermissions())
                     }) { Text("Zrób zdjęcie") }
                 }
             },
@@ -524,8 +532,9 @@ fun AddTerrariumScreenPreview() {
     }
 }
 
-private fun createCameraImageUri(context: Context): Uri {
-    val dir = File(context.cacheDir, "camera").apply { mkdirs() }
-    val file = File.createTempFile("photo_", ".jpg", dir)
-    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-}
+private fun requiredCameraPermissions(): Array<String> =
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        arrayOf(Manifest.permission.CAMERA, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    } else {
+        arrayOf(Manifest.permission.CAMERA)
+    }
