@@ -21,6 +21,9 @@ interface AnimalDao {
     @Query("SELECT * FROM animals WHERE id = :animalId")
     suspend fun getAnimalById(animalId: Long): AnimalEntity?
 
+    @Query("SELECT * FROM animals WHERE id = :animalId")
+    fun observeAnimalById(animalId: Long): Flow<AnimalEntity?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAnimal(animal: AnimalEntity)
 
