@@ -1,0 +1,77 @@
+package com.example.terrariumcare.ui.screens
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.example.terrariumcare.data.local.enums.CareEventType
+import com.example.terrariumcare.domain.model.Animal
+import com.example.terrariumcare.domain.model.CareJournalItem
+import com.example.terrariumcare.ui.theme.TerrariumCareTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.time.LocalDate
+
+class AnimalProfileScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val animal = Animal(
+        id = 1L, terrariumId = 1L, name = "Fern", species = "Gekon orzęsiony",
+        scientificName = "Correlophus ciliatus", birthDate = "2023-03-14", sex = "FEMALE",
+        currentWeight = 42.0, joinedDate = "2023-06-01"
+    )
+
+    private fun show(journal: List<CareJournalItem>, onBack: () -> Unit = {}, onAdd: () -> Unit = {}) {
+        composeRule.setContent {
+            TerrariumCareTheme {
+                AnimalProfileContent(
+                    animal = animal,
+                    careJournal = journal,
+                    onNavigateBack = onBack,
+                    onAddCareEventClick = onAdd,
+                    today = LocalDate.of(2026, 10, 30)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun showsProfileDetails() {
+        show(emptyList())
+
+        composeRule.onNodeWithText("Fern").assertIsDisplayed()
+        composeRule.onNodeWithText("Gekon orzęsiony").assertIsDisplayed()
+        composeRule.onNodeWithText("Samica").assertIsDisplayed()
+        composeRule.onNodeWithText("14 marca 2023").assertIsDisplayed()
+        composeRule.onNodeWithText("3 lata, 7 miesięcy").assertIsDisplayed()
+        composeRule.onNodeWithText("42 g").assertIsDisplayed()
+    }
+
+    @Test
+    fun emptyJournal_showsPlaceholder() {
+        show(emptyList())
+
+        composeRule.onNodeWithText("Brak wpisów w dzienniku.").assertIsDisplayed()
+    }
+
+    @Test
+    fun journal_showsEntryWithMonthHeader() {
+        show(listOf(CareJournalItem(1, CareEventType.FEEDING, "Karmienie", "2 g", LocalDate.of(2026, 10, 29))))
+
+        composeRule.onNodeWithText("PAŹDZIERNIK 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Karmienie").assertIsDisplayed()
+    }
+
+    @Test
+    fun addCareEventButton_invokesCallback() {
+        var clicked = false
+        show(emptyList(), onAdd = { clicked = true })
+
+        composeRule.onNodeWithText("+ Dodaj wpis opieki").performClick()
+
+        assertTrue(clicked)
+    }
+}
