@@ -45,7 +45,7 @@ class AnimalProfileScreenTest {
         composeRule.onNodeWithText("Fern").assertIsDisplayed()
         composeRule.onNodeWithText("Gekon orzęsiony").assertIsDisplayed()
         composeRule.onNodeWithText("Samica").assertIsDisplayed()
-        composeRule.onNodeWithText("14 marca 2023").assertIsDisplayed()
+        composeRule.onNodeWithText("marzec 2023").assertIsDisplayed()
         composeRule.onNodeWithText("3 lata, 7 miesięcy").assertIsDisplayed()
         composeRule.onNodeWithText("42 g").assertIsDisplayed()
     }

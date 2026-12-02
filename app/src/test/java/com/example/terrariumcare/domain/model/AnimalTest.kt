@@ -46,8 +46,9 @@ class AnimalTest {
     }
 
     @Test
-    fun formattedBirthDate_usesPolishMonthName() {
-        assertEquals("14 marca 2023", animal().formattedBirthDate)
+    fun formattedBirthDate_showsPolishMonthAndYearOnly() {
+        assertEquals("marzec 2023", animal().formattedBirthDate)
+        assertEquals("maj 2025", animal("2025-05-01").formattedBirthDate)
         assertEquals("Brak danych", animal("").formattedBirthDate)
     }
 

@@ -29,7 +29,7 @@ data class Animal(
         get() = formatWeight(currentWeight)
 
     val formattedBirthDate: String
-        get() = parseDate(birthDate)?.format(LONG_DATE) ?: "Brak danych"
+        get() = parseDate(birthDate)?.format(MONTH_YEAR) ?: "Brak danych"
 
     fun formattedAge(today: LocalDate = LocalDate.now()): String {
         val birth = parseDate(birthDate) ?: return "Brak danych"
@@ -46,7 +46,7 @@ data class Animal(
     }
 
     companion object {
-        private val LONG_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("pl", "PL"))
+        private val MONTH_YEAR = DateTimeFormatter.ofPattern("LLLL yyyy", Locale("pl", "PL"))
 
         fun parseDate(value: String): LocalDate? =
             try { LocalDate.parse(value) } catch (e: Exception) { null }
