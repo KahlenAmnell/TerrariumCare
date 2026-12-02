@@ -5,6 +5,8 @@ import com.example.terrariumcare.data.local.AppDatabase
 import com.example.terrariumcare.data.local.dao.AnimalDao
 import com.example.terrariumcare.data.local.dao.LogEntryDao
 import com.example.terrariumcare.data.local.dao.TerrariumDao
+import com.example.terrariumcare.data.remote.RetrofitClient
+import com.example.terrariumcare.data.remote.api.SpeciesApi
 import com.example.terrariumcare.data.repository.TerrariumRepository
 import com.example.terrariumcare.utils.ImageStorageManager
 import com.example.terrariumcare.utils.ImageStorageManagerImpl
@@ -47,6 +49,10 @@ object DatabaseModule {
     fun provideTerrariumRepository(terrariumDao: TerrariumDao): TerrariumRepository {
         return TerrariumRepository(terrariumDao)
     }
+
+    @Provides
+    @Singleton
+    fun provideSpeciesApi(): SpeciesApi = RetrofitClient.speciesApi
 
     @Provides
     @Singleton
