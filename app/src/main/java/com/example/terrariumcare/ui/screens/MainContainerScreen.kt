@@ -124,9 +124,12 @@ fun MainContainerScreen(
             }
 
             composable(Screen.Animals.route) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Animals Screen", color = MaterialTheme.colorScheme.onBackground)
-                }
+                AnimalListScreen(
+                    onAnimalClick = { animalId ->
+                        navController.navigate(Screen.Animal.createRoute(animalId))
+                    },
+                    onAddAnimalClick = { }
+                )
             }
             composable(Screen.Calendar.route) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -150,29 +153,29 @@ fun MainContainerContent(
 ) {
     val items = listOf(
         NavigationItem(
-            title = "Terrariums",
+            title = "Terraria",
             route = Screen.Dashboard.route,
-            icon = { Icon(Icons.Default.Home, contentDescription = "Terrariums") }
+            icon = { Icon(Icons.Default.Home, contentDescription = "Terraria") }
         ),
         NavigationItem(
-            title = "Animals",
+            title = "Zwierzęta",
             route = Screen.Animals.route,
             icon = {
                 Icon(
                     painter = painterResource(id = R.drawable.pets_24dp_1f1f1f_fill0_wght400_grad0_opsz24),
-                    contentDescription = "Animals"
+                    contentDescription = "Zwierzęta"
                 )
             }
         ),
         NavigationItem(
-            title = "Calendar",
+            title = "Kalendarz",
             route = Screen.Calendar.route,
-            icon = { Icon(Icons.Default.DateRange, contentDescription = "Calendar") }
+            icon = { Icon(Icons.Default.DateRange, contentDescription = "Kalendarz") }
         ),
         NavigationItem(
-            title = "Settings",
+            title = "Ustawienia",
             route = Screen.Settings.route,
-            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") }
+            icon = { Icon(Icons.Default.Settings, contentDescription = "Ustawienia") }
         )
     )
 
