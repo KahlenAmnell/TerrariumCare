@@ -13,6 +13,10 @@ class AnimalRepository @Inject constructor(
 ) {
     val allAnimals: Flow<List<AnimalEntity>> = animalDao.getAllAnimals()
 
+    suspend fun addAnimal(animal: AnimalEntity) {
+        animalDao.insertAnimal(animal)
+    }
+
     fun observeAnimalById(id: Long): Flow<AnimalEntity?> = animalDao.observeAnimalById(id)
 
     fun observeLogsForAnimal(animalId: Long): Flow<List<LogEntryEntity>> =

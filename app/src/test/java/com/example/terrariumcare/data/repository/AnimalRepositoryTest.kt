@@ -38,6 +38,13 @@ class AnimalRepositoryTest {
     }
 
     @Test
+    fun addAnimal_makesAnimalVisibleInAllAnimals() = runBlocking {
+        repository.addAnimal(animal(id = 5L, terrariumId = 1L, name = "Olive"))
+
+        assertEquals(listOf("Olive"), repository.allAnimals.first().map { it.name })
+    }
+
+    @Test
     fun allAnimals_returnsAnimalWithoutClimateRequirements() = runBlocking {
         animalDao.insertAnimal(
             AnimalEntity(

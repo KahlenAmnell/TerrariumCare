@@ -8,7 +8,6 @@ import org.junit.Test
 
 class TerrariumCompatibilityTest {
 
-    // Gekon orzęsiony: 45x45x90, 18–26 °C, wilgotność 60–80%
     private val crestedGecko = AnimalRequirements(
         minEnclosure = EnclosureSize(45, 45, 90),
         nightTemp = 18.0,

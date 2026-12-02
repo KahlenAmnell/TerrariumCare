@@ -5,7 +5,6 @@ import com.example.terrariumcare.domain.model.EnclosureSize
 import com.example.terrariumcare.domain.model.Species
 import java.util.Locale
 
-/** Wymagania zwierzęcia; każde pole może być null, gdy nie są znane (np. własny gatunek). */
 data class AnimalRequirements(
     val minEnclosure: EnclosureSize? = null,
     val nightTemp: Double? = null,
@@ -24,22 +23,11 @@ fun Species.toRequirements(): AnimalRequirements = AnimalRequirements(
 
 enum class CompatibilityIssueType { SIZE, TEMPERATURE, HUMIDITY }
 
-/** Ostrzeżenie o niedopasowaniu terrarium. Nie blokuje zapisu zwierzęcia. */
 data class CompatibilityIssue(
     val type: CompatibilityIssueType,
     val message: String
 )
 
-/**
- * Sprawdza, czy [terrarium] odpowiada [requirements] zwierzęcia:
- * - wymiary terrarium nie mogą być mniejsze niż minimalne (szerokość i głębokość
- *   porównywane bez względu na kolejność, wysokość osobno),
- * - zakres temperatur terrarium musi mieścić się w przedziale [temp. nocna, temp. basking],
- * - zakres wilgotności terrarium musi mieścić się w przedziale [min, max] zwierzęcia.
- *
- * Elementy, których brakuje po którejkolwiek stronie (nieznane wymagania albo
- * nieustawione cele terrarium), są pomijane.
- */
 fun checkCompatibility(
     requirements: AnimalRequirements,
     terrarium: TerrariumEntity
