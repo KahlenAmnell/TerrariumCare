@@ -124,9 +124,12 @@ fun MainContainerScreen(
             }
 
             composable(Screen.Animals.route) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Animals Screen", color = MaterialTheme.colorScheme.onBackground)
-                }
+                AnimalListScreen(
+                    onAnimalClick = { animalId ->
+                        navController.navigate(Screen.Animal.createRoute(animalId))
+                    },
+                    onAddAnimalClick = { }
+                )
             }
             composable(Screen.Calendar.route) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
