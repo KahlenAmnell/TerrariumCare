@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.example.terrariumcare.data.local.entities.TerrariumEntity
+import com.example.terrariumcare.domain.compatibility.CompatibilityIssue
+import com.example.terrariumcare.domain.compatibility.CompatibilityIssueType
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AddAnimalErrors
 import com.example.terrariumcare.ui.viewmodel.SpeciesLoadState
@@ -157,6 +160,59 @@ class AddAnimalScreenTest {
 
         composeRule.onNodeWithContentDescription("Wstecz").performClick()
         composeRule.onNodeWithText("Zapisz").performClick()
+
+        assertTrue(saved)
+    }
+
+    private val terrarium = TerrariumEntity(
+        id = 7, name = "Terrarium Olive", habitatType = "Tropikalne", location = "Salon",
+        width = 60, depth = 45, height = 60
+    )
+
+    @Test
+    fun noTerrariums_showsHintInsteadOfDropdown() {
+        show()
+
+        composeRule.onNodeWithText("Nie masz jeszcze żadnego terrarium", substring = true)
+            .performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun selectingTerrarium_invokesCallbackWithId() {
+        var selectedId: Long? = null
+        show(
+            form = AddAnimalFormState(terrariums = listOf(terrarium)),
+            actions = AddAnimalActions(onTerrariumSelected = { selectedId = it })
+        )
+
+        composeRule.onNodeWithText("Wybierz terrarium").performScrollTo().performClick()
+        composeRule.onNodeWithText("Terrarium Olive").performClick()
+
+        assertEquals(7L, selectedId)
+    }
+
+    @Test
+    fun compatibilityIssues_areShownAsWarnings() {
+        show(
+            form = AddAnimalFormState(
+                terrariums = listOf(terrarium),
+                selectedTerrariumId = 7,
+                compatibilityIssues = listOf(
+                    CompatibilityIssue(CompatibilityIssueType.SIZE, "Terrarium jest za małe.")
+                )
+            )
+        )
+
+        composeRule.onNodeWithText("To terrarium może nie być odpowiednie").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("• Terrarium jest za małe.").assertIsDisplayed()
+    }
+
+    @Test
+    fun saveButton_invokesSave() {
+        var saved = false
+        show(onSaveClick = { saved = true })
+
+        composeRule.onNodeWithText("Dodaj zwierzę").performScrollTo().performClick()
 
         assertTrue(saved)
     }
