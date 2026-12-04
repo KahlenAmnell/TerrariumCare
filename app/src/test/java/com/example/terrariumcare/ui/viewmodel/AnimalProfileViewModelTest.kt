@@ -6,6 +6,7 @@ import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.data.repository.AnimalRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
+import com.example.terrariumcare.testing.FakeImageStorageManager
 import com.example.terrariumcare.testing.FakeTerrariumDao
 import com.example.terrariumcare.testing.FakeAnimalDao
 import com.example.terrariumcare.testing.FakeLogEntryDao
@@ -30,6 +31,7 @@ class AnimalProfileViewModelTest {
     private lateinit var animalDao: FakeAnimalDao
     private lateinit var logDao: FakeLogEntryDao
     private lateinit var terrariumDao: FakeTerrariumDao
+    private lateinit var images: FakeImageStorageManager
     private lateinit var repository: AnimalRepository
 
     @Before
@@ -38,6 +40,7 @@ class AnimalProfileViewModelTest {
         animalDao = FakeAnimalDao()
         logDao = FakeLogEntryDao()
         terrariumDao = FakeTerrariumDao()
+        images = FakeImageStorageManager()
         repository = AnimalRepository(animalDao, logDao)
     }
 
@@ -57,7 +60,7 @@ class AnimalProfileViewModelTest {
         LogEntryEntity(id = id, parentId = parentId, parentType = parentType, eventType = type, date = date, time = "12:00")
 
     private fun viewModel(id: Long): AnimalProfileViewModel {
-        val vm = AnimalProfileViewModel(repository, TerrariumRepository(terrariumDao), SavedStateHandle(mapOf("animalId" to id)))
+        val vm = AnimalProfileViewModel(repository, TerrariumRepository(terrariumDao), images, SavedStateHandle(mapOf("animalId" to id)))
         vm.animal.onEach { }.launchIn(CoroutineScope(Dispatchers.Main))
         vm.careJournal.onEach { }.launchIn(CoroutineScope(Dispatchers.Main))
         vm.terrariumName.onEach { }.launchIn(CoroutineScope(Dispatchers.Main))
@@ -89,6 +92,34 @@ class AnimalProfileViewModelTest {
         animalDao.animals.value = listOf(animal().copy(terrariumId = null))
 
         assertNull(viewModel(1L).terrariumName.value)
+    }
+
+    @Test
+    fun deleteAnimal_removesAnimalItsLogsAndPhotoThenCallsBack() {
+        animalDao.animals.value = listOf(animal().copy(photoUri = "/files/images/a.jpg"), animal(2L))
+        logDao.logs.value = listOf(
+            log(1, "FEEDING", "2026-10-24"),
+            log(2, "FEEDING", "2026-10-24", parentId = 2L),
+            log(3, "FEEDING", "2026-10-24", parentType = "TERRARIUM")
+        )
+        var called = false
+
+        viewModel(1L).deleteAnimal { called = true }
+
+        assertTrue(called)
+        assertEquals(listOf(2L), animalDao.animals.value.map { it.id })
+        assertEquals(listOf(2L, 3L), logDao.logs.value.map { it.id })
+        assertEquals(listOf<String?>("/files/images/a.jpg"), images.deleted)
+    }
+
+    @Test
+    fun deleteAnimal_forMissingAnimal_doesNothing() {
+        var called = false
+
+        viewModel(99L).deleteAnimal { called = true }
+
+        assertTrue(!called)
+        assertTrue(images.deleted.isEmpty())
     }
 
     @Test

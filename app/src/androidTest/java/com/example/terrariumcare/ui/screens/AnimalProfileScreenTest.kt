@@ -2,6 +2,7 @@ package com.example.terrariumcare.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.terrariumcare.data.local.enums.CareEventType
@@ -30,7 +31,8 @@ class AnimalProfileScreenTest {
         onAdd: () -> Unit = {},
         animal: Animal = this.animal,
         terrariumName: String? = null,
-        onTerrariumClick: () -> Unit = {}
+        onTerrariumClick: () -> Unit = {},
+        onDeleteClick: () -> Unit = {}
     ) {
         composeRule.setContent {
             TerrariumCareTheme {
@@ -41,6 +43,7 @@ class AnimalProfileScreenTest {
                     onAddCareEventClick = onAdd,
                     terrariumName = terrariumName,
                     onTerrariumClick = onTerrariumClick,
+                    onDeleteClick = onDeleteClick,
                     today = LocalDate.of(2026, 10, 30)
                 )
             }
@@ -74,6 +77,17 @@ class AnimalProfileScreenTest {
         show(emptyList(), animal = animal.copy(terrariumId = null))
 
         composeRule.onNodeWithText("Brak przypisanego terrarium").assertIsDisplayed()
+    }
+
+    @Test
+    fun menu_deleteInvokesCallback() {
+        var deleteClicked = false
+        show(emptyList(), onDeleteClick = { deleteClicked = true })
+
+        composeRule.onNodeWithContentDescription("Menu").performClick()
+        composeRule.onNodeWithText("Usuń zwierzę").performClick()
+
+        assertTrue(deleteClicked)
     }
 
     @Test

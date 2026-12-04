@@ -36,6 +36,9 @@ interface LogEntryDao {
     @Delete
     suspend fun deleteLogEntry(logEntry: LogEntryEntity)
 
+    @Query("DELETE FROM log_entries WHERE parentId = :parentId AND parentType = :parentType")
+    suspend fun deleteLogsForParent(parentId: Long, parentType: String)
+
     @Query("DELETE FROM log_entries WHERE id = :logId")
     suspend fun deleteLogById(logId: Long)
 }
