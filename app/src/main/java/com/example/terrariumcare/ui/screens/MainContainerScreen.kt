@@ -29,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.terrariumcare.R
 import com.example.terrariumcare.navigation.Screen
+import com.example.terrariumcare.navigation.tabRouteFor
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AddTerrariumViewModel
 import com.example.terrariumcare.ui.viewmodel.TerrariumListViewModel
@@ -42,8 +43,14 @@ fun MainContainerScreen(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: Screen.Dashboard.route
 
+    val selectedRoute = tabRouteFor(
+        route = navBackStackEntry?.destination?.route,
+        hasAnimalArgument = (navBackStackEntry?.arguments?.getLong("animalId", -1L) ?: -1L) > 0
+    )
+
     MainContainerContent(
         currentRoute = currentRoute,
+        selectedRoute = selectedRoute,
         onNavigateToRoute = { route ->
             if (currentRoute != route) {
                 navController.navigate(route) {
@@ -197,6 +204,7 @@ fun MainContainerScreen(
 @Composable
 fun MainContainerContent(
     currentRoute: String,
+    selectedRoute: String = currentRoute,
     onNavigateToRoute: (String) -> Unit,
     content: @Composable (PaddingValues) -> Unit
 ) {
@@ -234,7 +242,7 @@ fun MainContainerContent(
                     NavigationBarItem(
                         icon = item.icon,
                         label = { Text(item.title) },
-                        selected = currentRoute == item.route,
+                        selected = selectedRoute == item.route,
                         onClick = { onNavigateToRoute(item.route) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
