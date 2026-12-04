@@ -34,6 +34,7 @@ class AddAnimalScreenTest {
         actions: AddAnimalActions = AddAnimalActions(),
         hasUnsavedChanges: Boolean = false,
         onSaveClick: () -> Unit = {},
+        onAddTerrariumClick: () -> Unit = {},
         onNavigateBack: () -> Unit = {}
     ) {
         composeRule.setContent {
@@ -43,7 +44,8 @@ class AddAnimalScreenTest {
                     actions = actions,
                     onNavigateBack = onNavigateBack,
                     hasUnsavedChanges = { hasUnsavedChanges },
-                    onSaveClick = onSaveClick
+                    onSaveClick = onSaveClick,
+                    onAddTerrariumClick = onAddTerrariumClick
                 )
             }
         }
@@ -205,6 +207,29 @@ class AddAnimalScreenTest {
 
         composeRule.onNodeWithText("To terrarium może nie być odpowiednie").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("• Terrarium jest za małe.").assertIsDisplayed()
+    }
+
+    @Test
+    fun noTerrariums_addTerrariumButtonInvokesCallback() {
+        var clicked = false
+        show(onAddTerrariumClick = { clicked = true })
+
+        composeRule.onNodeWithText("Dodaj terrarium").performScrollTo().performClick()
+
+        assertTrue(clicked)
+    }
+
+    @Test
+    fun withTerrariums_addNewTerrariumLinkInvokesCallback() {
+        var clicked = false
+        show(
+            form = AddAnimalFormState(terrariums = listOf(terrarium)),
+            onAddTerrariumClick = { clicked = true }
+        )
+
+        composeRule.onNodeWithText("+ Dodaj nowe terrarium").performScrollTo().performClick()
+
+        assertTrue(clicked)
     }
 
     @Test

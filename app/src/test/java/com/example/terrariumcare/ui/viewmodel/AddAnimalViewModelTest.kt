@@ -362,6 +362,34 @@ class AddAnimalViewModelTest {
     }
 
     @Test
+    fun onlyTerrarium_isSelectedAutomatically() {
+        val vm = createViewModel()
+
+        terrariumDao.terrariums.value = listOf(terrarium(id = 4))
+
+        assertEquals(4L, vm.selectedTerrariumId.value)
+        assertFalse(vm.hasUnsavedChanges())
+    }
+
+    @Test
+    fun severalTerrariums_areNotSelectedAutomatically() {
+        val vm = createViewModel()
+
+        terrariumDao.terrariums.value = listOf(terrarium(id = 1), terrarium(id = 2))
+
+        assertNull(vm.selectedTerrariumId.value)
+    }
+
+    @Test
+    fun autoSelection_doesNotOverridePreselectedTerrarium() {
+        val vm = createViewModel(mapOf("terrariumId" to 9L))
+
+        terrariumDao.terrariums.value = listOf(terrarium(id = 4))
+
+        assertEquals(9L, vm.selectedTerrariumId.value)
+    }
+
+    @Test
     fun hasUnsavedChanges_isFalseForUntouchedForm() {
         assertFalse(createViewModel().hasUnsavedChanges())
     }

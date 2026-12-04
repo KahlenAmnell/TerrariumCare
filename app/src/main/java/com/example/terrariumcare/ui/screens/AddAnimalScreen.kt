@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -131,6 +132,7 @@ data class AddAnimalActions(
 @Composable
 fun AddAnimalScreen(
     onNavigateBack: () -> Unit,
+    onAddTerrariumClick: () -> Unit,
     viewModel: AddAnimalViewModel = hiltViewModel()
 ) {
     val name by viewModel.name.collectAsState()
@@ -206,6 +208,7 @@ fun AddAnimalScreen(
         ),
         hasUnsavedChanges = viewModel::hasUnsavedChanges,
         onSaveClick = { viewModel.saveAnimal(onNavigateBack) },
+        onAddTerrariumClick = onAddTerrariumClick,
         onNavigateBack = onNavigateBack
     )
 }
@@ -217,7 +220,8 @@ fun AddAnimalContent(
     actions: AddAnimalActions,
     onNavigateBack: () -> Unit,
     hasUnsavedChanges: () -> Boolean = { false },
-    onSaveClick: () -> Unit = {}
+    onSaveClick: () -> Unit = {},
+    onAddTerrariumClick: () -> Unit = {}
 ) {
     var showBirthPicker by remember { mutableStateOf(false) }
     var showJoinedPicker by remember { mutableStateOf(false) }
@@ -346,7 +350,7 @@ fun AddAnimalContent(
 
             SpeciesSection(form = form, actions = actions)
 
-            TerrariumSection(form = form, actions = actions)
+            TerrariumSection(form = form, actions = actions, onAddTerrariumClick = onAddTerrariumClick)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -497,7 +501,11 @@ private fun SpeciesSection(form: AddAnimalFormState, actions: AddAnimalActions) 
 }
 
 @Composable
-private fun TerrariumSection(form: AddAnimalFormState, actions: AddAnimalActions) {
+private fun TerrariumSection(
+    form: AddAnimalFormState,
+    actions: AddAnimalActions,
+    onAddTerrariumClick: () -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (form.terrariums.isEmpty()) {
             Text(
@@ -505,6 +513,9 @@ private fun TerrariumSection(form: AddAnimalFormState, actions: AddAnimalActions
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            OutlinedButton(onClick = onAddTerrariumClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Dodaj terrarium")
+            }
         } else {
             val selected = form.terrariums.firstOrNull { it.id == form.selectedTerrariumId }
             AppDropdownField(
@@ -515,6 +526,7 @@ private fun TerrariumSection(form: AddAnimalFormState, actions: AddAnimalActions
                     form.terrariums.firstOrNull { it.name == label }?.let { actions.onTerrariumSelected(it.id) }
                 }
             )
+            TextButton(onClick = onAddTerrariumClick) { Text("+ Dodaj nowe terrarium") }
         }
 
         form.errors.terrarium?.let { FormErrorText(it) }

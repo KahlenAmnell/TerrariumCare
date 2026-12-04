@@ -94,7 +94,9 @@ fun MainContainerScreen(
                     onNavigateToEditTerrarium = { terrariumId ->
                         navController.navigate(Screen.EditTerrarium.createRoute(terrariumId))
                     },
-                    onNavigateToAddAnimal = { _ -> },
+                    onNavigateToAddAnimal = { terrariumId ->
+                        navController.navigate(Screen.AddAnimal.createRoute(terrariumId))
+                    },
                     onAnimalClick = { animalId ->
                         navController.navigate(Screen.Animal.createRoute(animalId))
                     }
@@ -123,12 +125,27 @@ fun MainContainerScreen(
                 )
             }
 
+            composable(
+                route = Screen.AddAnimal.route,
+                arguments = listOf(
+                    navArgument("terrariumId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    }
+                )
+            ) {
+                AddAnimalScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onAddTerrariumClick = { navController.navigate(Screen.AddTerrarium.route) }
+                )
+            }
+
             composable(Screen.Animals.route) {
                 AnimalListScreen(
                     onAnimalClick = { animalId ->
                         navController.navigate(Screen.Animal.createRoute(animalId))
                     },
-                    onAddAnimalClick = { }
+                    onAddAnimalClick = { navController.navigate(Screen.AddAnimal.createRoute()) }
                 )
             }
             composable(Screen.Calendar.route) {
