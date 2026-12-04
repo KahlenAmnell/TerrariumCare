@@ -3,7 +3,9 @@ package com.example.terrariumcare.ui.viewmodel
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.data.local.entities.AnimalEntity
 import com.example.terrariumcare.data.repository.AnimalRepository
+import com.example.terrariumcare.data.repository.LogRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
+import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.testing.FakeAnimalDao
 import com.example.terrariumcare.testing.FakeLogEntryDao
 import com.example.terrariumcare.testing.FakeTerrariumDao
@@ -26,6 +28,7 @@ class TerrariumListViewModelTest {
 
     private lateinit var dao: FakeTerrariumDao
     private lateinit var animalDao: FakeAnimalDao
+    private lateinit var logDao: FakeLogEntryDao
     private lateinit var viewModel: TerrariumListViewModel
 
     @Before
@@ -33,7 +36,12 @@ class TerrariumListViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         dao = FakeTerrariumDao()
         animalDao = FakeAnimalDao()
-        viewModel = TerrariumListViewModel(TerrariumRepository(dao), AnimalRepository(animalDao, FakeLogEntryDao()))
+        logDao = FakeLogEntryDao()
+        viewModel = TerrariumListViewModel(
+            TerrariumRepository(dao),
+            AnimalRepository(animalDao, logDao),
+            LogRepository(logDao, animalDao)
+        )
     }
 
     @After
@@ -97,6 +105,37 @@ class TerrariumListViewModelTest {
         viewModel.deleteTerrarium(entity(1, "A"))
 
         assertEquals(listOf("B"), viewModel.terrariums.value.map { it.name })
+        job.cancel()
+    }
+
+    private fun measurement(id: Long, terrariumId: Long, date: String, temp: Double? = null, humidity: Int? = null) =
+        LogEntryEntity(
+            id = id, parentId = terrariumId, parentType = "TERRARIUM", eventType = "MEASUREMENT",
+            date = date, time = "08:00", measuredTemperature = temp, measuredHumidity = humidity
+        )
+
+    @Test
+    fun climate_groupsLatestReadingsPerTerrarium() {
+        val job = viewModel.climate.onEach { }.launchIn(CoroutineScope(Dispatchers.Main))
+
+        logDao.logs.value = listOf(
+            measurement(1, 1, "2026-10-30", temp = 24.0),
+            measurement(2, 1, "2026-10-31", temp = 25.5, humidity = 70),
+            measurement(3, 2, "2026-10-31", humidity = 80)
+        )
+
+        assertEquals(25.5, viewModel.climate.value.getValue(1).temperature!!, 0.0)
+        assertEquals(70, viewModel.climate.value.getValue(1).humidity)
+        assertEquals(80, viewModel.climate.value.getValue(2).humidity)
+        assertEquals(null, viewModel.climate.value.getValue(2).temperature)
+        job.cancel()
+    }
+
+    @Test
+    fun climate_isEmptyWithoutMeasurements() {
+        val job = viewModel.climate.onEach { }.launchIn(CoroutineScope(Dispatchers.Main))
+
+        assertTrue(viewModel.climate.value.isEmpty())
         job.cancel()
     }
 }

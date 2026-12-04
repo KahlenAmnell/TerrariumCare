@@ -27,6 +27,7 @@ import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppTextField
 import com.example.terrariumcare.ui.components.TerrariumCard
+import com.example.terrariumcare.domain.model.ClimateReadings
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.TerrariumListViewModel
 
@@ -38,10 +39,12 @@ fun DashboardScreen(
 ) {
     val terrariums by viewModel.terrariums.collectAsState()
     val residentCounts by viewModel.residentCounts.collectAsState()
+    val climate by viewModel.climate.collectAsState()
 
     DashboardContent(
         terrariums = terrariums,
         residentCounts = residentCounts,
+        climate = climate,
         onNavigateToAddTerrarium = onNavigateToAddTerrarium,
         onTerrariumClick = onTerrariumClick
     )
@@ -52,7 +55,8 @@ fun DashboardContent(
     terrariums: List<TerrariumEntity>,
     onNavigateToAddTerrarium: () -> Unit,
     onTerrariumClick: (Long) -> Unit,
-    residentCounts: Map<Long, Int> = emptyMap()
+    residentCounts: Map<Long, Int> = emptyMap(),
+    climate: Map<Long, ClimateReadings> = emptyMap()
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -93,12 +97,13 @@ fun DashboardContent(
                     .weight(1f)
             ) {
                 items(terrariums) { terrarium ->
+                    val readings = climate[terrarium.id] ?: ClimateReadings()
                     TerrariumCard(
                         name = terrarium.name,
                         habitat = terrarium.habitatType,
                         residentCount = residentCounts[terrarium.id] ?: 0,
-                        temperature = "24.6 °C",
-                        humidity = "76%",
+                        temperature = readings.cardTemperature,
+                        humidity = readings.cardHumidity,
                         onClick = { onTerrariumClick(terrarium.id) },
                         photoUri = terrarium.photoUri
                     )

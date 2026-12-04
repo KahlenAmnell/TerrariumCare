@@ -60,7 +60,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.domain.compatibility.CompatibilityIssue
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.example.terrariumcare.domain.model.Animal
+import com.example.terrariumcare.domain.model.ClimateReadings
+import com.example.terrariumcare.domain.model.lastMeasurementLabel
+import com.example.terrariumcare.domain.model.parseReading
+import com.example.terrariumcare.domain.model.readingErrorMessage
+import java.time.LocalDateTime
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppTextField
@@ -84,6 +91,7 @@ fun TerrariumDetailsScreen(
     val terrarium by viewModel.terrarium.collectAsState()
     val residents by viewModel.residents.collectAsState()
     val logs by viewModel.recentLogs.collectAsState()
+    val climate by viewModel.climate.collectAsState()
     val assignable by viewModel.assignableAnimals.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showAddChoice by remember { mutableStateOf(false) }
@@ -161,6 +169,7 @@ fun TerrariumDetailsScreen(
             terrarium = current,
             residents = residents,
             logs = logs,
+            climate = climate,
             onNavigateBack = onNavigateBack,
             onNavigateToEditTerrarium = { onNavigateToEditTerrarium(current.id) },
             onDeleteTerrariumClick = { showDeleteDialog = true },
@@ -169,7 +178,7 @@ fun TerrariumDetailsScreen(
             },
             onAnimalClick = onAnimalClick,
             onAddCareEventClick = { onAddCareEventClick(current.id) },
-            onLogQuickAction = { type, notes -> viewModel.logQuickAction(type, notes) }
+            onSaveMeasurement = viewModel::saveMeasurement
         )
     }
 }
@@ -192,11 +201,13 @@ fun TerrariumDetailsContent(
     onDeleteTerrariumClick: () -> Unit,
     onNavigateToAddAnimal: () -> Unit,
     onAnimalClick: (Long) -> Unit,
-    onLogQuickAction: (String, String) -> Unit,
-    onAddCareEventClick: () -> Unit = {}
+    onSaveMeasurement: (Boolean, String) -> Unit,
+    onAddCareEventClick: () -> Unit = {},
+    climate: ClimateReadings = ClimateReadings()
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    var readingValue by remember { mutableStateOf("24.6") }
+    var readingValue by remember { mutableStateOf("") }
+    var readingError by remember { mutableStateOf<String?>(null) }
     var selectedReadingType by remember { mutableStateOf("Temperatura") }
 
     Scaffold(
@@ -474,7 +485,7 @@ fun TerrariumDetailsContent(
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "24.6°",
+                                    text = climate.temperatureLabel,
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -510,7 +521,7 @@ fun TerrariumDetailsContent(
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "76%",
+                                    text = climate.humidityLabel,
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -526,7 +537,7 @@ fun TerrariumDetailsContent(
                     }
 
                     Text(
-                        text = "Ostatni pomiar dzisiaj o 08:30",
+                        text = lastMeasurementLabel(climate.measuredAt, LocalDateTime.now()),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -594,20 +605,18 @@ fun TerrariumDetailsContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(modifier = Modifier.weight(1f)) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
                             AppTextField(
                                 value = readingValue,
-                                onValueChange = { readingValue = it },
+                                onValueChange = {
+                                    readingValue = it
+                                    readingError = null
+                                },
                                 label = "Zmierzona wartość",
                                 trailingText = if (selectedReadingType == "Temperatura") "°C" else "%",
-                                singleLine = true
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            AppTextField(
-                                value = "Dzisiaj, 08:30",
-                                onValueChange = {},
-                                label = "Czas pomiaru",
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                isError = readingError != null,
+                                errorMessage = readingError,
                                 singleLine = true
                             )
                         }
@@ -617,7 +626,16 @@ fun TerrariumDetailsContent(
 
                     AppButton(
                         text = "Zapisz pomiar",
-                        onClick = { onLogQuickAction(selectedReadingType, readingValue) }
+                        onClick = {
+                            val isTemperature = selectedReadingType == "Temperatura"
+                            if (parseReading(isTemperature, readingValue) == null) {
+                                readingError = readingErrorMessage(isTemperature)
+                            } else {
+                                onSaveMeasurement(isTemperature, readingValue)
+                                readingValue = ""
+                                readingError = null
+                            }
+                        }
                     )
                 }
             }
@@ -671,7 +689,7 @@ fun TerrariumDetailsScreenPreview() {
             onDeleteTerrariumClick = {},
             onNavigateToAddAnimal = {},
             onAnimalClick = {},
-            onLogQuickAction = { _, _ -> }
+            onSaveMeasurement = { _, _ -> }
         )
     }
 }

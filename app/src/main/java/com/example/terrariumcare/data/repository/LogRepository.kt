@@ -19,6 +19,9 @@ class LogRepository @Inject constructor(
     fun observeLogsForTerrarium(terrariumId: Long): Flow<List<LogEntryEntity>> =
         logEntryDao.getLogsForParent(terrariumId, LogParentType.TERRARIUM.name)
 
+    fun observeTerrariumMeasurements(): Flow<List<LogEntryEntity>> =
+        logEntryDao.getTerrariumMeasurements()
+
     suspend fun getLatestMeasurement(terrariumId: Long): LogEntryEntity? =
         logEntryDao.getLatestMeasurement(terrariumId, LogParentType.TERRARIUM.name)
 

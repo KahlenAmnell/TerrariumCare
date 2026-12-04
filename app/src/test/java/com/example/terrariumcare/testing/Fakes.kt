@@ -104,6 +104,13 @@ class FakeLogEntryDao : LogEntryDao {
                 (it.measuredTemperature != null || it.measuredHumidity != null)
         }
 
+    override fun getTerrariumMeasurements(): Flow<List<LogEntryEntity>> =
+        logs.map { list ->
+            list.filter {
+                it.parentType == "TERRARIUM" && (it.measuredTemperature != null || it.measuredHumidity != null)
+            }.sortedWith(compareByDescending<LogEntryEntity> { it.date }.thenByDescending { it.time }.thenByDescending { it.id })
+        }
+
     override suspend fun insertLogEntry(logEntry: LogEntryEntity): Long {
         logs.value = logs.value + logEntry
         return logEntry.id
