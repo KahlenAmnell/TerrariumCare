@@ -43,6 +43,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,7 +79,7 @@ fun AnimalProfileScreen(
     val animal by viewModel.animal.collectAsState()
     val journal by viewModel.careJournal.collectAsState()
     val terrariumName by viewModel.terrariumName.collectAsState()
-    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -341,7 +342,7 @@ private fun AnimalPhoto(animal: Animal) {
         if (!animal.photoUri.isNullOrBlank()) {
             AsyncImage(
                 model = animal.photoUri,
-                contentDescription = "Zdjęcie zwierzęcia",
+                contentDescription = "Zdjęcie zwierzęcia ${animal.name}",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )

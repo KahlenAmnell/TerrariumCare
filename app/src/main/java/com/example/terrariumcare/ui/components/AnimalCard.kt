@@ -72,14 +72,14 @@ fun AnimalCard(
                 if (!photoUri.isNullOrBlank()) {
                     AsyncImage(
                         model = photoUri,
-                        contentDescription = "Zdjęcie zwierzęcia",
+                        contentDescription = "Zdjęcie zwierzęcia $name",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.Pets,
-                        contentDescription = "Zdjęcie zwierzęcia",
+                        contentDescription = "Zdjęcie zwierzęcia $name",
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(36.dp)
                     )

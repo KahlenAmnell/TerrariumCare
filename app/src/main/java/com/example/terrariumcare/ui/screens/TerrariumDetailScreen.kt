@@ -46,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,9 +95,9 @@ fun TerrariumDetailsScreen(
     val journal by viewModel.careJournal.collectAsState()
     val climate by viewModel.climate.collectAsState()
     val assignable by viewModel.assignableAnimals.collectAsState()
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var showAddChoice by remember { mutableStateOf(false) }
-    var showPicker by remember { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddChoice by rememberSaveable { mutableStateOf(false) }
+    var showPicker by rememberSaveable { mutableStateOf(false) }
     var pendingAssignment by remember { mutableStateOf<Pair<AssignableAnimal, List<CompatibilityIssue>>?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -209,9 +210,9 @@ fun TerrariumDetailsContent(
     climate: ClimateReadings = ClimateReadings()
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    var readingValue by remember { mutableStateOf("") }
-    var readingError by remember { mutableStateOf<String?>(null) }
-    var selectedReadingType by remember { mutableStateOf("Temperatura") }
+    var readingValue by rememberSaveable { mutableStateOf("") }
+    var readingError by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedReadingType by rememberSaveable { mutableStateOf("Temperatura") }
 
     Scaffold(
         topBar = {
@@ -310,7 +311,7 @@ fun TerrariumDetailsContent(
                         if (!terrarium.photoUri.isNullOrBlank()) {
                             AsyncImage(
                                 model = terrarium.photoUri,
-                                contentDescription = "Zdjęcie terrarium",
+                                contentDescription = "Zdjęcie terrarium ${terrarium.name}",
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )

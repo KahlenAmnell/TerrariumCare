@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -225,9 +226,9 @@ fun AddAnimalContent(
     onSaveClick: () -> Unit = {},
     onAddTerrariumClick: () -> Unit = {}
 ) {
-    var showBirthPicker by remember { mutableStateOf(false) }
-    var showJoinedPicker by remember { mutableStateOf(false) }
-    var showExitDialog by remember { mutableStateOf(false) }
+    var showBirthPicker by rememberSaveable { mutableStateOf(false) }
+    var showJoinedPicker by rememberSaveable { mutableStateOf(false) }
+    var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     val requestBack = {
         if (hasUnsavedChanges()) showExitDialog = true else onNavigateBack()
