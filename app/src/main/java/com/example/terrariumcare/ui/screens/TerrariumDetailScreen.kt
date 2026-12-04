@@ -46,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,14 +59,17 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
+import com.example.terrariumcare.domain.compatibility.CompatibilityIssue
 import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppTextField
 import com.example.terrariumcare.ui.components.ResidentCard
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
+import com.example.terrariumcare.ui.viewmodel.AssignableAnimal
 import com.example.terrariumcare.ui.viewmodel.TerrariumDetailsViewModel
 import com.example.terrariumcare.utils.pluralPl
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +83,56 @@ fun TerrariumDetailsScreen(
     val terrarium by viewModel.terrarium.collectAsState()
     val residents by viewModel.residents.collectAsState()
     val logs by viewModel.recentLogs.collectAsState()
+    val assignable by viewModel.assignableAnimals.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showAddChoice by remember { mutableStateOf(false) }
+    var showPicker by remember { mutableStateOf(false) }
+    var pendingAssignment by remember { mutableStateOf<Pair<AssignableAnimal, List<CompatibilityIssue>>?>(null) }
+    val scope = rememberCoroutineScope()
+
+    if (showAddChoice) {
+        AddAnimalChoiceDialog(
+            onNewAnimal = {
+                showAddChoice = false
+                terrarium?.let { onNavigateToAddAnimal(it.id) }
+            },
+            onExistingAnimal = {
+                showAddChoice = false
+                showPicker = true
+            },
+            onDismiss = { showAddChoice = false }
+        )
+    }
+
+    if (showPicker) {
+        AssignAnimalDialog(
+            animals = assignable,
+            onSelect = { selected ->
+                showPicker = false
+                scope.launch {
+                    val issues = viewModel.getAssignmentIssues(selected.animal.id)
+                    if (issues.isEmpty()) {
+                        viewModel.assignAnimal(selected.animal.id)
+                    } else {
+                        pendingAssignment = selected to issues
+                    }
+                }
+            },
+            onDismiss = { showPicker = false }
+        )
+    }
+
+    pendingAssignment?.let { (selected, issues) ->
+        AssignmentWarningDialog(
+            animalName = selected.animal.name,
+            issues = issues,
+            onConfirm = {
+                pendingAssignment = null
+                viewModel.assignAnimal(selected.animal.id)
+            },
+            onDismiss = { pendingAssignment = null }
+        )
+    }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -110,7 +163,9 @@ fun TerrariumDetailsScreen(
             onNavigateBack = onNavigateBack,
             onNavigateToEditTerrarium = { onNavigateToEditTerrarium(current.id) },
             onDeleteTerrariumClick = { showDeleteDialog = true },
-            onNavigateToAddAnimal = { onNavigateToAddAnimal(current.id) },
+            onNavigateToAddAnimal = {
+                if (assignable.isEmpty()) onNavigateToAddAnimal(current.id) else showAddChoice = true
+            },
             onAnimalClick = onAnimalClick,
             onLogQuickAction = { type, notes -> viewModel.logQuickAction(type, notes) }
         )

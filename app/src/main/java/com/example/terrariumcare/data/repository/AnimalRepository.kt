@@ -17,6 +17,10 @@ class AnimalRepository @Inject constructor(
         animalDao.insertAnimal(animal)
     }
 
+    suspend fun assignToTerrarium(animal: AnimalEntity, terrariumId: Long) {
+        animalDao.updateAnimal(animal.copy(terrariumId = terrariumId))
+    }
+
     fun observeAnimalsForTerrarium(terrariumId: Long): Flow<List<AnimalEntity>> =
         animalDao.getAnimalsForTerrarium(terrariumId)
 
