@@ -5,6 +5,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.CareJournalItem
@@ -50,6 +53,10 @@ class AnimalProfileScreenTest {
                 )
             }
         }
+    }
+
+    private fun scrollToText(text: String) {
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
     }
 
     @Test
@@ -107,6 +114,7 @@ class AnimalProfileScreenTest {
     fun emptyJournal_showsPlaceholder() {
         show(emptyList())
 
+        scrollToText("Brak wpisów w dzienniku.")
         composeRule.onNodeWithText("Brak wpisów w dzienniku.").assertIsDisplayed()
     }
 
@@ -114,6 +122,7 @@ class AnimalProfileScreenTest {
     fun journal_showsEntryWithMonthHeader() {
         show(listOf(CareJournalItem(1, CareEventType.FEEDING, "Karmienie", "2 g", LocalDate.of(2026, 10, 29))))
 
+        scrollToText("PAŹDZIERNIK 2026")
         composeRule.onNodeWithText("PAŹDZIERNIK 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Karmienie").assertIsDisplayed()
     }
