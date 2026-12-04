@@ -80,6 +80,10 @@ class AddAnimalViewModel @Inject constructor(
 
     val selectedTerrariumId = MutableStateFlow(savedStateHandle.get<Long>("terrariumId")?.takeIf { it > 0 })
 
+    private val editAnimalId: Long? = savedStateHandle.get<Long>("animalId")?.takeIf { it > 0 }
+    val isEditMode: Boolean = editAnimalId != null
+    private var editedAnimal: AnimalEntity? = null
+
     val terrariums: StateFlow<List<TerrariumEntity>> = terrariumRepository.allTerrariums
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -117,13 +121,57 @@ class AddAnimalViewModel @Inject constructor(
         selectedTerrariumId.value.takeIf { terrariumTouched }
     )
 
-    private val initialSnapshot = currentSnapshot()
+    private var initialSnapshot = currentSnapshot()
 
     fun hasUnsavedChanges(): Boolean = currentSnapshot() != initialSnapshot
 
     init {
         loadSpecies()
-        autoSelectOnlyTerrarium()
+        if (editAnimalId == null) autoSelectOnlyTerrarium() else loadAnimalForEdit(editAnimalId)
+    }
+
+    private fun markPristine() {
+        initialSnapshot = currentSnapshot()
+    }
+
+    private fun loadAnimalForEdit(id: Long) {
+        viewModelScope.launch {
+            val animal = animalRepository.getAnimalById(id) ?: return@launch
+            editedAnimal = animal
+            name.value = animal.name
+            photoUri.value = animal.photoUri
+            birthMonth.value = animal.birthDate.toYearMonthOrNull()
+            sex.value = AnimalSex.entries.firstOrNull { it.value == animal.sex } ?: AnimalSex.UNKNOWN
+            weight.value = animal.currentWeight.takeIf { it > 0 }?.toInput().orEmpty()
+            joinedDate.value = runCatching { LocalDate.parse(animal.joinedDate) }.getOrDefault(LocalDate.now())
+            notes.value = animal.notes.orEmpty()
+            isCustomSpecies.value = true
+            customSpeciesName.value = animal.species
+            customScientificName.value = animal.scientificName
+            baskingTemp.value = animal.baskingTemp?.toInput().orEmpty()
+            warmSideTemp.value = animal.warmSideTemp?.toInput().orEmpty()
+            coolSideTemp.value = animal.coolSideTemp?.toInput().orEmpty()
+            nightTemp.value = animal.nightTemp?.toInput().orEmpty()
+            minHumidity.value = animal.minHumidity?.toString().orEmpty()
+            maxHumidity.value = animal.maxHumidity?.toString().orEmpty()
+            terrariumTouched = true
+            selectedTerrariumId.value = animal.terrariumId
+            markPristine()
+            matchEditedSpecies()
+        }
+    }
+
+    private fun matchEditedSpecies() {
+        val animal = editedAnimal ?: return
+        val list = (_speciesState.value as? SpeciesLoadState.Loaded)?.species ?: return
+        if (!isCustomSpecies.value || customSpeciesName.value != animal.species) return
+        val match = list.firstOrNull { it.name == animal.species } ?: return
+        val wasPristine = !hasUnsavedChanges()
+        selectedSpecies.value = match
+        isCustomSpecies.value = false
+        customSpeciesName.value = ""
+        customScientificName.value = ""
+        if (wasPristine) markPristine()
     }
 
     private fun autoSelectOnlyTerrarium() {
@@ -143,6 +191,7 @@ class AddAnimalViewModel @Inject constructor(
                 onSuccess = { SpeciesLoadState.Loaded(it) },
                 onFailure = { SpeciesLoadState.Error }
             )
+            matchEditedSpecies()
         }
     }
 
@@ -220,36 +269,48 @@ class AddAnimalViewModel @Inject constructor(
     }
 
     fun saveAnimal(onSuccess: () -> Unit) {
-        if (_isSaving.value || !validate()) return
+        if (_isSaving.value || (isEditMode && editedAnimal == null) || !validate()) return
         _isSaving.value = true
 
         viewModelScope.launch {
             try {
                 val species = selectedSpecies.value
-                val storedPhoto = photoUri.value?.let { raw ->
-                    imageStorageManager.saveImageToInternalStorage(raw) ?: raw
+                val original = editedAnimal
+                val rawPhoto = photoUri.value
+                val storedPhoto = when {
+                    rawPhoto == null -> null
+                    rawPhoto == original?.photoUri -> rawPhoto
+                    else -> imageStorageManager.saveImageToInternalStorage(rawPhoto) ?: rawPhoto
                 }
 
-                animalRepository.addAnimal(
-                    AnimalEntity(
-                        terrariumId = checkNotNull(selectedTerrariumId.value),
-                        name = name.value.trim(),
-                        species = species?.name ?: customSpeciesName.value.trim(),
-                        scientificName = species?.scientificName ?: customScientificName.value.trim(),
-                        birthDate = birthMonth.value?.atDay(1)?.toString() ?: "",
-                        sex = sex.value.value,
-                        currentWeight = weight.value.toDecimalOrNull() ?: 0.0,
-                        joinedDate = joinedDate.value.toString(),
-                        notes = notes.value.trim().ifBlank { null },
-                        photoUri = storedPhoto,
-                        baskingTemp = baskingTemp.value.toDecimalOrNull(),
-                        warmSideTemp = warmSideTemp.value.toDecimalOrNull(),
-                        coolSideTemp = coolSideTemp.value.toDecimalOrNull(),
-                        nightTemp = nightTemp.value.toDecimalOrNull(),
-                        minHumidity = minHumidity.value.trim().toIntOrNull(),
-                        maxHumidity = maxHumidity.value.trim().toIntOrNull()
-                    )
+                val entity = AnimalEntity(
+                    id = original?.id ?: 0L,
+                    terrariumId = selectedTerrariumId.value,
+                    name = name.value.trim(),
+                    species = species?.name ?: customSpeciesName.value.trim(),
+                    scientificName = species?.scientificName ?: customScientificName.value.trim(),
+                    birthDate = birthMonth.value?.atDay(1)?.toString() ?: "",
+                    sex = sex.value.value,
+                    currentWeight = weight.value.toDecimalOrNull() ?: 0.0,
+                    joinedDate = joinedDate.value.toString(),
+                    notes = notes.value.trim().ifBlank { null },
+                    photoUri = storedPhoto,
+                    baskingTemp = baskingTemp.value.toDecimalOrNull(),
+                    warmSideTemp = warmSideTemp.value.toDecimalOrNull(),
+                    coolSideTemp = coolSideTemp.value.toDecimalOrNull(),
+                    nightTemp = nightTemp.value.toDecimalOrNull(),
+                    minHumidity = minHumidity.value.trim().toIntOrNull(),
+                    maxHumidity = maxHumidity.value.trim().toIntOrNull()
                 )
+
+                if (original == null) {
+                    animalRepository.addAnimal(entity)
+                } else {
+                    animalRepository.updateAnimal(entity)
+                    if (original.photoUri != null && original.photoUri != storedPhoto) {
+                        imageStorageManager.deleteImageFromInternalStorage(original.photoUri)
+                    }
+                }
                 onSuccess()
             } finally {
                 _isSaving.value = false
@@ -284,7 +345,7 @@ class AddAnimalViewModel @Inject constructor(
                 !isCustomSpecies.value && selectedSpecies.value == null -> "Wybierz gatunek"
                 else -> null
             },
-            terrarium = if (selectedTerrariumId.value == null) "Wybierz terrarium" else null,
+            terrarium = if (!isEditMode && selectedTerrariumId.value == null) "Wybierz terrarium" else null,
             birthDate = birthMonth.value?.takeIf { it.isAfter(YearMonth.now()) }
                 ?.let { "Data urodzenia nie może być z przyszłości" },
             weight = if (weight.value.isNotBlank() && (weightValue == null || weightValue <= 0)) {
@@ -307,6 +368,9 @@ class AddAnimalViewModel @Inject constructor(
         return !errors.hasAny
     }
 }
+
+private fun String.toYearMonthOrNull(): YearMonth? =
+    runCatching { YearMonth.from(LocalDate.parse(this)) }.getOrNull()
 
 private fun String.toDecimalOrNull(): Double? = trim().replace(',', '.').toDoubleOrNull()
 

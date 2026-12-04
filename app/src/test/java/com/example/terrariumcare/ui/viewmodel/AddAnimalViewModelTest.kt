@@ -1,6 +1,7 @@
 package com.example.terrariumcare.ui.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import com.example.terrariumcare.data.local.entities.AnimalEntity
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.data.remote.api.SpeciesApi
 import com.example.terrariumcare.data.remote.dto.SpeciesDto
@@ -387,6 +388,139 @@ class AddAnimalViewModelTest {
         terrariumDao.terrariums.value = listOf(terrarium(id = 4))
 
         assertEquals(9L, vm.selectedTerrariumId.value)
+    }
+
+    private fun storedAnimal(
+        species: String = "Gekon orzęsiony",
+        terrariumId: Long? = 1L,
+        photo: String? = null
+    ) = AnimalEntity(
+        id = 5L, terrariumId = terrariumId, name = "Fern", species = species,
+        scientificName = "Correlophus ciliatus", birthDate = "2023-03-01", sex = "FEMALE",
+        currentWeight = 42.0, joinedDate = "2023-06-01", notes = "Spokojna", photoUri = photo,
+        baskingTemp = 27.0, warmSideTemp = 24.0, coolSideTemp = 21.0, nightTemp = 18.0,
+        minHumidity = 60, maxHumidity = 80
+    )
+
+    private fun editViewModel(animal: AnimalEntity = storedAnimal()): AddAnimalViewModel {
+        animalDao.animals.value = listOf(animal)
+        terrariumDao.terrariums.value = listOf(terrarium(), terrarium(id = 2L))
+        return createViewModel(mapOf("animalId" to animal.id))
+    }
+
+    @Test
+    fun editMode_loadsAnimalIntoForm() {
+        val vm = editViewModel()
+
+        assertTrue(vm.isEditMode)
+        assertEquals("Fern", vm.name.value)
+        assertEquals(YearMonth.of(2023, 3), vm.birthMonth.value)
+        assertEquals(AnimalSex.FEMALE, vm.sex.value)
+        assertEquals("42", vm.weight.value)
+        assertEquals(LocalDate.of(2023, 6, 1), vm.joinedDate.value)
+        assertEquals("Spokojna", vm.notes.value)
+        assertEquals("27", vm.baskingTemp.value)
+        assertEquals("60", vm.minHumidity.value)
+        assertEquals(1L, vm.selectedTerrariumId.value)
+    }
+
+    @Test
+    fun editMode_matchesKnownSpeciesWithoutOverwritingClimate() {
+        val vm = editViewModel()
+
+        assertEquals("Gekon orzęsiony", vm.selectedSpecies.value?.name)
+        assertFalse(vm.isCustomSpecies.value)
+        assertEquals("27", vm.baskingTemp.value)
+    }
+
+    @Test
+    fun editMode_unknownSpeciesBecomesCustomSpecies() {
+        val vm = editViewModel(storedAnimal(species = "Gekon liściogoniasty"))
+
+        assertTrue(vm.isCustomSpecies.value)
+        assertEquals("Gekon liściogoniasty", vm.customSpeciesName.value)
+    }
+
+    @Test
+    fun editMode_loadedFormHasNoUnsavedChanges() {
+        assertFalse(editViewModel().hasUnsavedChanges())
+    }
+
+    @Test
+    fun editMode_changingNameCountsAsUnsavedChange() {
+        val vm = editViewModel()
+
+        vm.onNameChange("Moss")
+
+        assertTrue(vm.hasUnsavedChanges())
+    }
+
+    @Test
+    fun editMode_save_updatesExistingAnimalInsteadOfAddingNew() {
+        val vm = editViewModel()
+        vm.onNameChange("Moss")
+        vm.onTerrariumSelected(2L)
+        var succeeded = false
+
+        vm.saveAnimal { succeeded = true }
+
+        assertTrue(succeeded)
+        val saved = animalDao.animals.value.single()
+        assertEquals(5L, saved.id)
+        assertEquals("Moss", saved.name)
+        assertEquals(2L, saved.terrariumId)
+        assertEquals("2023-03-01", saved.birthDate)
+        assertEquals(27.0, saved.baskingTemp!!, 0.0)
+    }
+
+    @Test
+    fun editMode_animalWithoutTerrarium_canBeSavedWithoutChoosingOne() {
+        val vm = editViewModel(storedAnimal(terrariumId = null))
+        vm.onNameChange("Moss")
+        var succeeded = false
+
+        vm.saveAnimal { succeeded = true }
+
+        assertTrue(succeeded)
+        assertNull(animalDao.animals.value.single().terrariumId)
+    }
+
+    @Test
+    fun editMode_doesNotAutoSelectOnlyTerrarium() {
+        animalDao.animals.value = listOf(storedAnimal(terrariumId = null))
+        terrariumDao.terrariums.value = listOf(terrarium())
+
+        val vm = createViewModel(mapOf("animalId" to 5L))
+
+        assertNull(vm.selectedTerrariumId.value)
+    }
+
+    @Test
+    fun editMode_unchangedPhotoIsKeptWithoutCopying() {
+        val vm = editViewModel(storedAnimal(photo = "/files/images/a.jpg"))
+        vm.onNameChange("Moss")
+
+        vm.saveAnimal {}
+
+        assertEquals("/files/images/a.jpg", animalDao.animals.value.single().photoUri)
+        assertTrue(imageManager.saved.isEmpty())
+        assertTrue(imageManager.deleted.isEmpty())
+    }
+
+    @Test
+    fun editMode_replacedPhotoIsStoredAndOldCopyDeleted() {
+        val vm = editViewModel(storedAnimal(photo = "/files/images/a.jpg"))
+
+        vm.onPhotoUriChange("content://new")
+        vm.saveAnimal {}
+
+        assertEquals("internal/content://new", animalDao.animals.value.single().photoUri)
+        assertEquals(listOf<String?>("/files/images/a.jpg"), imageManager.deleted)
+    }
+
+    @Test
+    fun addMode_isNotEditMode() {
+        assertFalse(createViewModel().isEditMode)
     }
 
     @Test

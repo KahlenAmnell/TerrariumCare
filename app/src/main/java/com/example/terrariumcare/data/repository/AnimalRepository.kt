@@ -21,6 +21,10 @@ class AnimalRepository @Inject constructor(
         animalDao.updateAnimal(animal.copy(terrariumId = terrariumId))
     }
 
+    suspend fun updateAnimal(animal: AnimalEntity) {
+        animalDao.updateAnimal(animal)
+    }
+
     suspend fun getAnimalById(id: Long): AnimalEntity? = animalDao.getAnimalById(id)
 
     suspend fun deleteAnimal(animal: AnimalEntity) {

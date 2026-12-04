@@ -104,6 +104,7 @@ data class AddAnimalFormState(
     val selectedTerrariumId: Long? = null,
     val compatibilityIssues: List<CompatibilityIssue> = emptyList(),
     val isSaving: Boolean = false,
+    val isEditing: Boolean = false,
     val errors: AddAnimalErrors = AddAnimalErrors()
 )
 
@@ -183,6 +184,7 @@ fun AddAnimalScreen(
             selectedTerrariumId = selectedTerrariumId,
             compatibilityIssues = compatibilityIssues,
             isSaving = isSaving,
+            isEditing = viewModel.isEditMode,
             errors = errors
         ),
         actions = AddAnimalActions(
@@ -325,7 +327,7 @@ fun AddAnimalContent(
             }
 
             Text(
-                text = "DODAJ ZWIERZĘ",
+                text = if (form.isEditing) "EDYTUJ ZWIERZĘ" else "DODAJ ZWIERZĘ",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -420,7 +422,7 @@ fun AddAnimalContent(
                 if (form.isSaving) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {
-                    Text("Dodaj zwierzę", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (form.isEditing) "Zapisz zmiany" else "Dodaj zwierzę", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 

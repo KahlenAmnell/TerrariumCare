@@ -32,7 +32,8 @@ class AnimalProfileScreenTest {
         animal: Animal = this.animal,
         terrariumName: String? = null,
         onTerrariumClick: () -> Unit = {},
-        onDeleteClick: () -> Unit = {}
+        onDeleteClick: () -> Unit = {},
+        onEditClick: () -> Unit = {}
     ) {
         composeRule.setContent {
             TerrariumCareTheme {
@@ -44,6 +45,7 @@ class AnimalProfileScreenTest {
                     terrariumName = terrariumName,
                     onTerrariumClick = onTerrariumClick,
                     onDeleteClick = onDeleteClick,
+                    onEditClick = onEditClick,
                     today = LocalDate.of(2026, 10, 30)
                 )
             }
@@ -77,6 +79,17 @@ class AnimalProfileScreenTest {
         show(emptyList(), animal = animal.copy(terrariumId = null))
 
         composeRule.onNodeWithText("Brak przypisanego terrarium").assertIsDisplayed()
+    }
+
+    @Test
+    fun menu_editInvokesCallback() {
+        var editClicked = false
+        show(emptyList(), onEditClick = { editClicked = true })
+
+        composeRule.onNodeWithContentDescription("Menu").performClick()
+        composeRule.onNodeWithText("Edytuj zwierzę").performClick()
+
+        assertTrue(editClicked)
     }
 
     @Test

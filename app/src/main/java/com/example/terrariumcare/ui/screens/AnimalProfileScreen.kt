@@ -76,6 +76,7 @@ fun AnimalProfileScreen(
     onNavigateBack: () -> Unit,
     onAddCareEventClick: (Long) -> Unit = {},
     onTerrariumClick: (Long) -> Unit = {},
+    onEditAnimalClick: (Long) -> Unit = {},
     viewModel: AnimalProfileViewModel = hiltViewModel()
 ) {
     val animal by viewModel.animal.collectAsState()
@@ -110,6 +111,7 @@ fun AnimalProfileScreen(
             onNavigateBack = onNavigateBack,
             onAddCareEventClick = { onAddCareEventClick(current.id) },
             onTerrariumClick = { current.terrariumId?.let(onTerrariumClick) },
+            onEditClick = { onEditAnimalClick(current.id) },
             onDeleteClick = { showDeleteDialog = true }
         )
     }
@@ -124,6 +126,7 @@ fun AnimalProfileContent(
     onAddCareEventClick: () -> Unit,
     terrariumName: String? = null,
     onTerrariumClick: () -> Unit = {},
+    onEditClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
     today: LocalDate = LocalDate.now()
 ) {
@@ -153,6 +156,14 @@ fun AnimalProfileContent(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false }
                         ) {
+                            DropdownMenuItem(
+                                text = { Text("Edytuj zwierzę") },
+                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onEditClick()
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Usuń zwierzę", color = MaterialTheme.colorScheme.error) },
                                 leadingIcon = {

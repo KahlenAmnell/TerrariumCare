@@ -233,6 +233,14 @@ class AddAnimalScreenTest {
     }
 
     @Test
+    fun editMode_showsEditTitleAndSaveChangesButton() {
+        show(form = AddAnimalFormState(isEditing = true))
+
+        composeRule.onNodeWithText("EDYTUJ ZWIERZĘ").assertIsDisplayed()
+        composeRule.onNodeWithText("Zapisz zmiany").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun saveButton_invokesSave() {
         var saved = false
         show(onSaveClick = { saved = true })
