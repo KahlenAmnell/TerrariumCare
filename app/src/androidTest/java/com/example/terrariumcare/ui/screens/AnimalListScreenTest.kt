@@ -18,7 +18,7 @@ class AnimalListScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun item(id: Long, name: String, terrarium: String, weight: Double) = AnimalListItem(
+    private fun item(id: Long, name: String, terrarium: String?, weight: Double) = AnimalListItem(
         animal = Animal(
             id = id, terrariumId = id, name = name, species = "Gekon orzęsiony",
             scientificName = "Correlophus ciliatus", birthDate = "2023-03-14", sex = "FEMALE",
@@ -60,6 +60,13 @@ class AnimalListScreenTest {
         composeRule.onNodeWithText("Fern").assertIsDisplayed()
         composeRule.onNodeWithText("Verdant canopy").assertIsDisplayed()
         composeRule.onNodeWithText("Ochre").assertIsDisplayed()
+    }
+
+    @Test
+    fun animalWithoutTerrarium_showsMissingTerrariumLabel() {
+        show(AnimalListUiState(items = listOf(item(1L, "Fern", null, 42.0))))
+
+        composeRule.onNodeWithText("Brak terrarium").assertIsDisplayed()
     }
 
     @Test

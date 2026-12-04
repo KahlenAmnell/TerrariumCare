@@ -1,6 +1,7 @@
 package com.example.terrariumcare.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +22,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,11 +40,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,17 +75,44 @@ import java.time.LocalDate
 fun AnimalProfileScreen(
     onNavigateBack: () -> Unit,
     onAddCareEventClick: (Long) -> Unit = {},
+    onTerrariumClick: (Long) -> Unit = {},
+    onEditAnimalClick: (Long) -> Unit = {},
     viewModel: AnimalProfileViewModel = hiltViewModel()
 ) {
     val animal by viewModel.animal.collectAsState()
     val journal by viewModel.careJournal.collectAsState()
+    val terrariumName by viewModel.terrariumName.collectAsState()
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Usunąć zwierzę?") },
+            text = { Text("To trwale usunie zwierzę wraz z jego dziennikiem opieki.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    viewModel.deleteAnimal(onNavigateBack)
+                }) {
+                    Text("Usuń", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Anuluj") }
+            }
+        )
+    }
 
     animal?.let { current ->
         AnimalProfileContent(
             animal = current,
             careJournal = journal,
+            terrariumName = terrariumName,
             onNavigateBack = onNavigateBack,
-            onAddCareEventClick = { onAddCareEventClick(current.id) }
+            onAddCareEventClick = { onAddCareEventClick(current.id) },
+            onTerrariumClick = { current.terrariumId?.let(onTerrariumClick) },
+            onEditClick = { onEditAnimalClick(current.id) },
+            onDeleteClick = { showDeleteDialog = true }
         )
     }
 }
@@ -87,6 +124,10 @@ fun AnimalProfileContent(
     careJournal: List<CareJournalItem>,
     onNavigateBack: () -> Unit,
     onAddCareEventClick: () -> Unit,
+    terrariumName: String? = null,
+    onTerrariumClick: () -> Unit = {},
+    onEditClick: () -> Unit = {},
+    onDeleteClick: () -> Unit = {},
     today: LocalDate = LocalDate.now()
 ) {
     Scaffold(
@@ -99,6 +140,45 @@ fun AnimalProfileContent(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Wstecz"
                         )
+                    }
+                },
+                actions = {
+                    var menuExpanded by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Menu",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Edytuj zwierzę") },
+                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onEditClick()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Usuń zwierzę", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onDeleteClick()
+                                }
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -170,6 +250,14 @@ fun AnimalProfileContent(
                             horizontalAlignment = Alignment.End
                         )
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    TerrariumRow(
+                        terrariumName = terrariumName,
+                        hasTerrarium = animal.terrariumId != null,
+                        onClick = onTerrariumClick
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -283,6 +371,32 @@ private fun AnimalPhoto(animal: Animal) {
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TerrariumRow(terrariumName: String?, hasTerrarium: Boolean, onClick: () -> Unit) {
+    val modifier = if (hasTerrarium) Modifier.fillMaxWidth().clickable(onClick = onClick) else Modifier.fillMaxWidth()
+    Column(modifier = modifier) {
+        Text(
+            text = "TERRARIUM",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        if (hasTerrarium) {
+            Text(
+                text = terrariumName.orEmpty(),
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Text(
+                text = "Brak przypisanego terrarium",
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.error
             )
         }
     }

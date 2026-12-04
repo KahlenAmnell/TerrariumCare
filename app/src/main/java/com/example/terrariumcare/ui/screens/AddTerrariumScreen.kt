@@ -1,18 +1,6 @@
 package com.example.terrariumcare.ui.screens
 
-import android.Manifest
-import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalContext
-import com.example.terrariumcare.utils.createGalleryImageUri
-import com.example.terrariumcare.utils.deleteEmptyGalleryEntry
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,14 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,17 +31,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
 import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppDropdownField
 import com.example.terrariumcare.ui.components.AppTextField
+import com.example.terrariumcare.ui.components.PhotoPickerCard
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AddTerrariumViewModel
 
@@ -187,80 +168,6 @@ fun AddTerrariumContent(
         )
     }
 
-    val context = LocalContext.current
-    var showPhotoSourceDialog by remember { mutableStateOf(false) }
-    var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
-
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-        onResult = { uri ->
-            if (uri != null) onPhotoUriChange(uri.toString())
-        }
-    )
-
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
-        onResult = { success ->
-            val captured = pendingCameraUri
-            if (success) {
-                onPhotoUriChange(captured)
-            } else if (captured != null) {
-                deleteEmptyGalleryEntry(context, android.net.Uri.parse(captured))
-            }
-            pendingCameraUri = null
-        }
-    )
-
-    val launchCamera = {
-        val uri = createGalleryImageUri(context)
-        if (uri != null) {
-            pendingCameraUri = uri.toString()
-            cameraLauncher.launch(uri)
-        } else {
-            Toast.makeText(context, "Nie udało się przygotować zdjęcia", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-        onResult = { results ->
-            if (results.values.all { it }) {
-                launchCamera()
-            } else {
-                Toast.makeText(
-                    context,
-                    "Brak zgody na użycie aparatu",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    )
-
-    if (showPhotoSourceDialog) {
-        AlertDialog(
-            onDismissRequest = { showPhotoSourceDialog = false },
-            title = { Text("Zdjęcie terrarium") },
-            text = {
-                Column {
-                    TextButton(onClick = {
-                        showPhotoSourceDialog = false
-                        photoPickerLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    }) { Text("Wybierz z galerii") }
-                    TextButton(onClick = {
-                        showPhotoSourceDialog = false
-                        cameraPermissionLauncher.launch(requiredCameraPermissions())
-                    }) { Text("Zrób zdjęcie") }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showPhotoSourceDialog = false }) { Text("Anuluj") }
-            }
-        )
-    }
-
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -291,68 +198,13 @@ fun AddTerrariumContent(
             }
 
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
-                        .clickable { showPhotoSourceDialog = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!photoUri.isNullOrBlank()) {
-                        AsyncImage(
-                            model = photoUri,
-                            contentDescription = "Zdjęcie terrarium",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Dodaj zdjęcie",
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(36.dp)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Dodaj zdjęcie terrarium",
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-
-                    if (!photoUri.isNullOrBlank()) Button(
-                        onClick = { showPhotoSourceDialog = true },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Zmień zdjęcie",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
+                PhotoPickerCard(
+                    photoUri = photoUri,
+                    onPhotoChange = onPhotoUriChange,
+                    title = "Dodaj zdjęcie terrarium",
+                    subtitle = "Wybierz zdjęcie · Opcjonalnie",
+                    dialogTitle = "Zdjęcie terrarium"
+                )
             }
 
             item {
@@ -550,13 +402,6 @@ fun AddTerrariumScreenPreview() {
         )
     }
 }
-
-private fun requiredCameraPermissions(): Array<String> =
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-        arrayOf(Manifest.permission.CAMERA, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-    } else {
-        arrayOf(Manifest.permission.CAMERA)
-    }
 
 @Composable
 private fun FormErrorText(message: String?) {

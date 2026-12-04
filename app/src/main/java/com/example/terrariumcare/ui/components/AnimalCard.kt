@@ -122,15 +122,18 @@ fun AnimalCard(
                     )
                 }
 
-                if (!terrariumName.isNullOrBlank()) {
-                    Text(
-                        text = terrariumName,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                val hasTerrarium = !terrariumName.isNullOrBlank()
+                Text(
+                    text = if (hasTerrarium) terrariumName.orEmpty() else "Brak terrarium",
+                    fontSize = 12.sp,
+                    color = if (hasTerrarium) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
                 Spacer(modifier = Modifier.height(2.dp))
 

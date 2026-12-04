@@ -51,7 +51,7 @@ class AnimalListViewModelTest {
         width = 40, depth = 40, height = 60
     )
 
-    private fun animal(id: Long, terrariumId: Long, name: String) = AnimalEntity(
+    private fun animal(id: Long, terrariumId: Long?, name: String) = AnimalEntity(
         id = id, terrariumId = terrariumId, name = name, species = "Gekon", scientificName = "C. ciliatus",
         birthDate = "2023-03-14", sex = "FEMALE", currentWeight = 42.0, joinedDate = "2023-06-01",
         baskingTemp = 0.0, warmSideTemp = 0.0, coolSideTemp = 0.0, nightTemp = 0.0,
@@ -83,6 +83,17 @@ class AnimalListViewModelTest {
         animalDao.animals.value = listOf(animal(1L, 99L, "Fern"))
 
         assertNull(viewModel.uiState.value.items.single().terrariumName)
+    }
+
+    @Test
+    fun uiState_animalWithoutTerrariumHasNoNameAndIsNotCounted() {
+        terrariumDao.terrariums.value = listOf(terrarium(1L, "A"))
+        animalDao.animals.value = listOf(animal(1L, 1L, "Fern"), animal(2L, null, "Moss"))
+
+        val state = viewModel.uiState.value
+
+        assertNull(state.items.first { it.animal.name == "Moss" }.terrariumName)
+        assertEquals(1, state.terrariumCount)
     }
 
     @Test

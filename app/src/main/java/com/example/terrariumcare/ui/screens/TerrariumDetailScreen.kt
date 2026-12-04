@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,11 +59,17 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
+import com.example.terrariumcare.domain.compatibility.CompatibilityIssue
+import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppTextField
+import com.example.terrariumcare.ui.components.ResidentCard
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
+import com.example.terrariumcare.ui.viewmodel.AssignableAnimal
 import com.example.terrariumcare.ui.viewmodel.TerrariumDetailsViewModel
+import com.example.terrariumcare.utils.pluralPl
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,13 +83,62 @@ fun TerrariumDetailsScreen(
     val terrarium by viewModel.terrarium.collectAsState()
     val residents by viewModel.residents.collectAsState()
     val logs by viewModel.recentLogs.collectAsState()
+    val assignable by viewModel.assignableAnimals.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showAddChoice by remember { mutableStateOf(false) }
+    var showPicker by remember { mutableStateOf(false) }
+    var pendingAssignment by remember { mutableStateOf<Pair<AssignableAnimal, List<CompatibilityIssue>>?>(null) }
+    val scope = rememberCoroutineScope()
+
+    if (showAddChoice) {
+        AddAnimalChoiceDialog(
+            onNewAnimal = {
+                showAddChoice = false
+                terrarium?.let { onNavigateToAddAnimal(it.id) }
+            },
+            onExistingAnimal = {
+                showAddChoice = false
+                showPicker = true
+            },
+            onDismiss = { showAddChoice = false }
+        )
+    }
+
+    if (showPicker) {
+        AssignAnimalDialog(
+            animals = assignable,
+            onSelect = { selected ->
+                showPicker = false
+                scope.launch {
+                    val issues = viewModel.getAssignmentIssues(selected.animal.id)
+                    if (issues.isEmpty()) {
+                        viewModel.assignAnimal(selected.animal.id)
+                    } else {
+                        pendingAssignment = selected to issues
+                    }
+                }
+            },
+            onDismiss = { showPicker = false }
+        )
+    }
+
+    pendingAssignment?.let { (selected, issues) ->
+        AssignmentWarningDialog(
+            animalName = selected.animal.name,
+            issues = issues,
+            onConfirm = {
+                pendingAssignment = null
+                viewModel.assignAnimal(selected.animal.id)
+            },
+            onDismiss = { pendingAssignment = null }
+        )
+    }
 
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Usunąć terrarium?") },
-            text = { Text("To trwale usunie to terrarium oraz wszystkie przypisane do niego zwierzęta.") },
+            text = { Text(deleteTerrariumMessage(residents.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
@@ -108,18 +163,27 @@ fun TerrariumDetailsScreen(
             onNavigateBack = onNavigateBack,
             onNavigateToEditTerrarium = { onNavigateToEditTerrarium(current.id) },
             onDeleteTerrariumClick = { showDeleteDialog = true },
-            onNavigateToAddAnimal = { onNavigateToAddAnimal(current.id) },
+            onNavigateToAddAnimal = {
+                if (assignable.isEmpty()) onNavigateToAddAnimal(current.id) else showAddChoice = true
+            },
             onAnimalClick = onAnimalClick,
             onLogQuickAction = { type, notes -> viewModel.logQuickAction(type, notes) }
         )
     }
 }
 
+internal fun deleteTerrariumMessage(animalCount: Int): String {
+    val base = "To trwale usunie to terrarium."
+    if (animalCount == 0) return base
+    val animals = pluralPl(animalCount, "zwierzę zostanie", "zwierzęta zostaną", "zwierząt zostanie")
+    return "$base Zwierzęta nie zostaną usunięte: $animalCount $animals bez przypisanego terrarium."
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TerrariumDetailsContent(
     terrarium: Terrarium,
-    residents: List<String>,
+    residents: List<Animal>,
     logs: List<LogEntryEntity>,
     onNavigateBack: () -> Unit,
     onNavigateToEditTerrarium: () -> Unit,
@@ -315,9 +379,21 @@ fun TerrariumDetailsContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(residents) { _ ->
-
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            residents.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    pair.forEach { animal ->
+                                        ResidentCard(
+                                            name = animal.name,
+                                            species = animal.species,
+                                            weight = animal.formattedWeight,
+                                            photoUri = animal.photoUri,
+                                            onClick = { onAnimalClick(animal.id) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
                         }
                     }
@@ -567,7 +643,18 @@ fun TerrariumDetailsScreenPreview() {
     TerrariumCareTheme {
         TerrariumDetailsContent(
             terrarium = sampleTerrarium,
-            residents = emptyList(),
+            residents = listOf(
+                Animal(
+                    id = 1L, terrariumId = 1L, name = "Fern", species = "Gekon orzęsiony",
+                    scientificName = "Correlophus ciliatus", birthDate = "2023-03-01", sex = "FEMALE",
+                    currentWeight = 42.0, joinedDate = "2023-06-01"
+                ),
+                Animal(
+                    id = 2L, terrariumId = 1L, name = "Moss", species = "Gekon orzęsiony",
+                    scientificName = "Correlophus ciliatus", birthDate = "2023-05-01", sex = "MALE",
+                    currentWeight = 38.0, joinedDate = "2023-06-01"
+                )
+            ),
             logs = emptyList(),
             onNavigateBack = {},
             onNavigateToEditTerrarium = {},

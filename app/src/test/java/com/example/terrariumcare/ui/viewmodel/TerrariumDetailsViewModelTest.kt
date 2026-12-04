@@ -2,7 +2,11 @@ package com.example.terrariumcare.ui.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
+import com.example.terrariumcare.data.local.entities.AnimalEntity
+import com.example.terrariumcare.data.repository.AnimalRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
+import com.example.terrariumcare.testing.FakeAnimalDao
+import com.example.terrariumcare.testing.FakeLogEntryDao
 import com.example.terrariumcare.testing.FakeImageStorageManager
 import com.example.terrariumcare.testing.FakeTerrariumDao
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +29,7 @@ import org.junit.Test
 class TerrariumDetailsViewModelTest {
 
     private lateinit var dao: FakeTerrariumDao
+    private lateinit var animalDao: FakeAnimalDao
     private lateinit var images: FakeImageStorageManager
     private lateinit var repository: TerrariumRepository
 
@@ -32,6 +37,7 @@ class TerrariumDetailsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         dao = FakeTerrariumDao()
+        animalDao = FakeAnimalDao()
         images = FakeImageStorageManager()
         repository = TerrariumRepository(dao)
     }
@@ -42,7 +48,12 @@ class TerrariumDetailsViewModelTest {
     }
 
     private fun viewModel(id: Long) =
-        TerrariumDetailsViewModel(repository, images, SavedStateHandle(mapOf("terrariumId" to id)))
+        TerrariumDetailsViewModel(
+            repository,
+            AnimalRepository(animalDao, FakeLogEntryDao()),
+            images,
+            SavedStateHandle(mapOf("terrariumId" to id))
+        )
 
     private suspend fun seed(photo: String? = null): Long = repository.insertTerrarium(
         TerrariumEntity(
@@ -85,6 +96,77 @@ class TerrariumDetailsViewModelTest {
         assertNull(repository.getTerrariumById(id))
         assertEquals(listOf<String?>("/files/images/a.jpg"), images.deleted)
     }
+
+    @Test
+    fun residents_containsOnlyAnimalsOfThisTerrariumSortedByName() = runBlocking {
+        val id = seed()
+        animalDao.animals.value = listOf(
+            animal(1L, id, "Moss"), animal(2L, id, "Fern"), animal(3L, id + 1, "Ochre"), animal(4L, null, "Rex")
+        )
+        val vm = viewModel(id)
+        val job = vm.residents.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
+
+        assertEquals(listOf("Fern", "Moss"), vm.residents.value.map { it.name })
+        job.cancel()
+    }
+
+    @Test
+    fun assignableAnimals_areAnimalsOutsideThisTerrariumWithTheirCurrentTerrariumName() = runBlocking {
+        val id = seed()
+        val otherId = repository.insertTerrarium(
+            TerrariumEntity(name = "Pustynia", habitatType = "Suche", location = "Pokój", width = 40, depth = 40, height = 40)
+        )
+        animalDao.animals.value = listOf(
+            animal(1L, id, "Fern"), animal(2L, otherId, "Ochre"), animal(3L, null, "Moss")
+        )
+        val vm = viewModel(id)
+        val job = vm.assignableAnimals.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
+
+        val items = vm.assignableAnimals.value
+
+        assertEquals(listOf("Moss", "Ochre"), items.map { it.animal.name })
+        assertNull(items.first { it.animal.name == "Moss" }.currentTerrariumName)
+        assertEquals("Pustynia", items.first { it.animal.name == "Ochre" }.currentTerrariumName)
+        job.cancel()
+    }
+
+    @Test
+    fun assignAnimal_movesAnimalToThisTerrarium() = runBlocking {
+        val id = seed()
+        animalDao.animals.value = listOf(animal(1L, null, "Moss"))
+
+        viewModel(id).assignAnimal(1L)
+
+        assertEquals(id, animalDao.animals.value.single().terrariumId)
+    }
+
+    @Test
+    fun getAssignmentIssues_reportsClimateMismatch() = runBlocking {
+        val id = repository.insertTerrarium(
+            TerrariumEntity(
+                name = "Chłodne", habitatType = "Suche", location = "Pokój", width = 60, depth = 45, height = 90,
+                targetTempMin = 18.0, targetTempMax = 32.0
+            )
+        )
+        animalDao.animals.value = listOf(animal(1L, null, "Moss").copy(baskingTemp = 26.0))
+
+        val issues = viewModel(id).getAssignmentIssues(1L)
+
+        assertEquals(1, issues.size)
+    }
+
+    @Test
+    fun getAssignmentIssues_isEmptyWhenAnimalHasNoRequirements() = runBlocking {
+        val id = seed()
+        animalDao.animals.value = listOf(animal(1L, null, "Moss"))
+
+        assertTrue(viewModel(id).getAssignmentIssues(1L).isEmpty())
+    }
+
+    private fun animal(id: Long, terrariumId: Long?, name: String) = AnimalEntity(
+        id = id, terrariumId = terrariumId, name = name, species = "Gekon", scientificName = "C. ciliatus",
+        birthDate = "2023-03-01", sex = "FEMALE", currentWeight = 42.0, joinedDate = "2023-06-01"
+    )
 
     @Test
     fun deleteTerrarium_withoutPhoto_stillDeletesRow() = runBlocking {

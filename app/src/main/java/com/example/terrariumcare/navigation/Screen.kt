@@ -10,7 +10,13 @@ sealed class Screen(val route: String) {
         fun createRoute(terrariumId: Long) = "edit_terrarium/$terrariumId"
     }
     object Animals : Screen("animals")
-    object AddAnimal : Screen("add_animal")
+    object AddAnimal : Screen("add_animal?terrariumId={terrariumId}") {
+        fun createRoute(terrariumId: Long? = null) =
+            if (terrariumId == null) "add_animal" else "add_animal?terrariumId=$terrariumId"
+    }
+    object EditAnimal : Screen("edit_animal/{animalId}") {
+        fun createRoute(animalId: Long) = "edit_animal/$animalId"
+    }
     object Animal : Screen("animal/{animalId}") {
         fun createRoute(animalId: Long) = "animal/$animalId"
     }

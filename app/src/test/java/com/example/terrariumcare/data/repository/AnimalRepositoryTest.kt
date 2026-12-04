@@ -6,6 +6,7 @@ import com.example.terrariumcare.testing.FakeLogEntryDao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -34,6 +35,31 @@ class AnimalRepositoryTest {
         val result = repository.allAnimals.first()
 
         assertEquals(listOf("Fern", "Ochre"), result.map { it.name })
+    }
+
+    @Test
+    fun addAnimal_makesAnimalVisibleInAllAnimals() = runBlocking {
+        repository.addAnimal(animal(id = 5L, terrariumId = 1L, name = "Olive"))
+
+        assertEquals(listOf("Olive"), repository.allAnimals.first().map { it.name })
+    }
+
+    @Test
+    fun allAnimals_returnsAnimalWithoutClimateRequirements() = runBlocking {
+        animalDao.insertAnimal(
+            AnimalEntity(
+                id = 1L, terrariumId = 1L, name = "Olive", species = "Własny gatunek",
+                scientificName = "", birthDate = "2025-05-01", sex = "UNKNOWN",
+                currentWeight = 18.0, joinedDate = "2026-10-31"
+            )
+        )
+
+        val saved = repository.allAnimals.first().single()
+
+        assertNull(saved.baskingTemp)
+        assertNull(saved.nightTemp)
+        assertNull(saved.minHumidity)
+        assertNull(saved.maxHumidity)
     }
 
     private fun animal(id: Long, terrariumId: Long, name: String) = AnimalEntity(

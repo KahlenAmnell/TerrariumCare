@@ -117,6 +117,10 @@ class FakeLogEntryDao : LogEntryDao {
         logs.value = logs.value.filterNot { it.id == logEntry.id }
     }
 
+    override suspend fun deleteLogsForParent(parentId: Long, parentType: String) {
+        logs.value = logs.value.filterNot { it.parentId == parentId && it.parentType == parentType }
+    }
+
     override suspend fun deleteLogById(logId: Long) {
         logs.value = logs.value.filterNot { it.id == logId }
     }
