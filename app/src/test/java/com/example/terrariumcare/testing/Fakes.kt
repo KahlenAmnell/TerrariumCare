@@ -132,3 +132,13 @@ class FakeLogEntryDao : LogEntryDao {
         logs.value = logs.value.filterNot { it.id == logId }
     }
 }
+
+class FakeSettingsRepository(initial: com.example.terrariumcare.data.preferences.ThemeMode = com.example.terrariumcare.data.preferences.ThemeMode.SYSTEM) :
+    com.example.terrariumcare.data.preferences.SettingsRepository {
+    private val mode = MutableStateFlow(initial)
+    override val themeMode: kotlinx.coroutines.flow.StateFlow<com.example.terrariumcare.data.preferences.ThemeMode> = mode
+
+    override fun setThemeMode(mode: com.example.terrariumcare.data.preferences.ThemeMode) {
+        this.mode.value = mode
+    }
+}

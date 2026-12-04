@@ -197,9 +197,7 @@ fun MainContainerScreen(
                 }
             }
             composable(Screen.Settings.route) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Settings Screen", color = MaterialTheme.colorScheme.onBackground)
-                }
+                SettingsScreen()
             }
         }
     }
