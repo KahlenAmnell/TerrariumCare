@@ -58,7 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
-import com.example.terrariumcare.data.local.entities.LogEntryEntity
+import com.example.terrariumcare.domain.model.CareJournalItem
+import com.example.terrariumcare.ui.components.CareJournalRow
 import com.example.terrariumcare.domain.compatibility.CompatibilityIssue
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,7 +91,7 @@ fun TerrariumDetailsScreen(
 ) {
     val terrarium by viewModel.terrarium.collectAsState()
     val residents by viewModel.residents.collectAsState()
-    val logs by viewModel.recentLogs.collectAsState()
+    val journal by viewModel.careJournal.collectAsState()
     val climate by viewModel.climate.collectAsState()
     val assignable by viewModel.assignableAnimals.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -168,7 +169,7 @@ fun TerrariumDetailsScreen(
         TerrariumDetailsContent(
             terrarium = current,
             residents = residents,
-            logs = logs,
+            journal = journal,
             climate = climate,
             onNavigateBack = onNavigateBack,
             onNavigateToEditTerrarium = { onNavigateToEditTerrarium(current.id) },
@@ -190,12 +191,14 @@ internal fun deleteTerrariumMessage(animalCount: Int): String {
     return "$base Zwierzęta nie zostaną usunięte: $animalCount $animals bez przypisanego terrarium."
 }
 
+private const val RECENT_JOURNAL_LIMIT = 10
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TerrariumDetailsContent(
     terrarium: Terrarium,
     residents: List<Animal>,
-    logs: List<LogEntryEntity>,
+    journal: List<CareJournalItem>,
     onNavigateBack: () -> Unit,
     onNavigateToEditTerrarium: () -> Unit,
     onDeleteTerrariumClick: () -> Unit,
@@ -646,6 +649,40 @@ fun TerrariumDetailsContent(
                     onClick = onAddCareEventClick
                 )
             }
+
+            item {
+                Text(
+                    text = "Dziennik opieki",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            if (journal.isEmpty()) {
+                item {
+                    Text(
+                        text = "Brak wpisów w dzienniku.",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                journal.take(RECENT_JOURNAL_LIMIT).forEach { entry ->
+                    item(key = "log_${entry.id}") {
+                        CareJournalRow(entry)
+                    }
+                }
+                if (journal.size > RECENT_JOURNAL_LIMIT) {
+                    item {
+                        Text(
+                            text = "Pokazano $RECENT_JOURNAL_LIMIT ostatnich wpisów.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -683,7 +720,7 @@ fun TerrariumDetailsScreenPreview() {
                     currentWeight = 38.0, joinedDate = "2023-06-01"
                 )
             ),
-            logs = emptyList(),
+            journal = emptyList(),
             onNavigateBack = {},
             onNavigateToEditTerrarium = {},
             onDeleteTerrariumClick = {},

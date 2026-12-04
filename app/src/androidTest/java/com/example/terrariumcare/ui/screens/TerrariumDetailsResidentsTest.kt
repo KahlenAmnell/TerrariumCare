@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.example.terrariumcare.domain.model.Animal
+import com.example.terrariumcare.data.local.enums.CareEventType
+import com.example.terrariumcare.domain.model.CareJournalItem
 import com.example.terrariumcare.domain.model.ClimateReadings
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
@@ -19,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
 
 class TerrariumDetailsResidentsTest {
 
@@ -42,14 +45,15 @@ class TerrariumDetailsResidentsTest {
         onAnimalClick: (Long) -> Unit = {},
         onAddCareEventClick: () -> Unit = {},
         onSaveMeasurement: (Boolean, String) -> Unit = { _, _ -> },
-        climate: ClimateReadings = ClimateReadings()
+        climate: ClimateReadings = ClimateReadings(),
+        journal: List<CareJournalItem> = emptyList()
     ) {
         composeRule.setContent {
             TerrariumCareTheme {
                 TerrariumDetailsContent(
                     terrarium = terrarium,
                     residents = residents,
-                    logs = emptyList(),
+                    journal = journal,
                     onNavigateBack = {},
                     onNavigateToEditTerrarium = {},
                     onDeleteTerrariumClick = {},
@@ -140,5 +144,29 @@ class TerrariumDetailsResidentsTest {
 
         composeRule.onNodeWithText("Podaj temperaturę od -30 do 80 °C").assertIsDisplayed()
         assertFalse(called)
+    }
+
+    @Test
+    fun journal_withoutEntries_showsPlaceholder() {
+        show(emptyList())
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Brak wpisów w dzienniku."))
+        composeRule.onNodeWithText("Dziennik opieki").assertIsDisplayed()
+        composeRule.onNodeWithText("Brak wpisów w dzienniku.").assertIsDisplayed()
+    }
+
+    @Test
+    fun journal_showsEntries() {
+        show(
+            emptyList(),
+            journal = listOf(
+                CareJournalItem(1, CareEventType.MISTING, "Zraszanie", "Rano", LocalDate.of(2026, 10, 29)),
+                CareJournalItem(2, CareEventType.MEASUREMENT, "Pomiar", "24 °C · 70%", LocalDate.of(2026, 10, 28))
+            )
+        )
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Pomiar"))
+        composeRule.onNodeWithText("Zraszanie").assertIsDisplayed()
+        composeRule.onNodeWithText("24 °C · 70%").assertIsDisplayed()
     }
 }

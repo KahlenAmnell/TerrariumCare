@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
+import com.example.terrariumcare.data.mappers.toCareJournalItem
 import com.example.terrariumcare.data.mappers.toDomainModel
 import com.example.terrariumcare.data.repository.AnimalRepository
 import com.example.terrariumcare.data.repository.LogRepository
@@ -14,6 +15,7 @@ import com.example.terrariumcare.domain.compatibility.checkCompatibility
 import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.data.local.enums.LogParentType
 import com.example.terrariumcare.domain.model.Animal
+import com.example.terrariumcare.domain.model.CareJournalItem
 import com.example.terrariumcare.domain.model.ClimateReadings
 import com.example.terrariumcare.domain.model.latestClimate
 import com.example.terrariumcare.domain.model.parseReading
@@ -71,6 +73,10 @@ class TerrariumDetailsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val recentLogs: StateFlow<List<LogEntryEntity>> = logRepository.observeLogsForTerrarium(terrariumId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val careJournal: StateFlow<List<CareJournalItem>> = recentLogs
+        .map { logs -> logs.mapNotNull { it.toCareJournalItem() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val climate: StateFlow<ClimateReadings> = recentLogs

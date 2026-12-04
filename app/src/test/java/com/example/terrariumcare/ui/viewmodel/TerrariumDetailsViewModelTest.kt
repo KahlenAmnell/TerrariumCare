@@ -230,4 +230,21 @@ class TerrariumDetailsViewModelTest {
         assertEquals(70, vm.climate.value.humidity)
         job.cancel()
     }
+
+    @Test
+    fun careJournal_listsOnlyThisTerrariumsEntries() = runBlocking {
+        val id = seed()
+        val vm = viewModel(id)
+        val job = vm.careJournal.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
+
+        vm.saveMeasurement(true, "24")
+        logDao.logs.value = logDao.logs.value + com.example.terrariumcare.data.local.entities.LogEntryEntity(
+            id = 99, parentId = id + 1, parentType = "TERRARIUM", eventType = "MISTING",
+            date = "2026-10-31", time = "08:00"
+        )
+
+        assertEquals(1, vm.careJournal.value.size)
+        assertEquals("Pomiar", vm.careJournal.value.single().title)
+        job.cancel()
+    }
 }

@@ -61,6 +61,7 @@ import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.CareJournalItem
 import com.example.terrariumcare.ui.components.AppButton
+import com.example.terrariumcare.ui.components.CareJournalRow
 import com.example.terrariumcare.ui.components.icon
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AnimalProfileViewModel
@@ -416,58 +417,6 @@ private fun LabeledValue(
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = if (horizontalAlignment == Alignment.End) TextAlign.End else TextAlign.Start
         )
-    }
-}
-
-@Composable
-private fun CareJournalRow(entry: CareJournalItem) {
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = entry.type.icon(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                if (entry.subtitle.isNotBlank()) {
-                    Text(
-                        text = entry.subtitle,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = entry.formattedDate,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
