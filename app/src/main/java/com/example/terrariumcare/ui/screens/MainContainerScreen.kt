@@ -121,6 +121,9 @@ fun MainContainerScreen(
                 AnimalProfileScreen(
                     onNavigateBack = {
                         navController.popBackStack()
+                    },
+                    onTerrariumClick = { terrariumId ->
+                        navController.navigate(Screen.TerrariumDetails.createRoute(terrariumId))
                     }
                 )
             }

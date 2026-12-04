@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.data.mappers.toDomainModel
+import com.example.terrariumcare.data.repository.AnimalRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.utils.ImageStorageManager
@@ -22,6 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class TerrariumDetailsViewModel @Inject constructor(
     private val repository: TerrariumRepository,
+    animalRepository: AnimalRepository,
     private val imageStorageManager: ImageStorageManager,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -35,6 +37,10 @@ class TerrariumDetailsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
+
+    val animalCount: StateFlow<Int> = animalRepository.observeAnimalsForTerrarium(terrariumId)
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val residents: StateFlow<List<String>> = MutableStateFlow(emptyList())
 

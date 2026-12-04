@@ -24,7 +24,14 @@ class AnimalProfileScreenTest {
         currentWeight = 42.0, joinedDate = "2023-06-01"
     )
 
-    private fun show(journal: List<CareJournalItem>, onBack: () -> Unit = {}, onAdd: () -> Unit = {}) {
+    private fun show(
+        journal: List<CareJournalItem>,
+        onBack: () -> Unit = {},
+        onAdd: () -> Unit = {},
+        animal: Animal = this.animal,
+        terrariumName: String? = null,
+        onTerrariumClick: () -> Unit = {}
+    ) {
         composeRule.setContent {
             TerrariumCareTheme {
                 AnimalProfileContent(
@@ -32,6 +39,8 @@ class AnimalProfileScreenTest {
                     careJournal = journal,
                     onNavigateBack = onBack,
                     onAddCareEventClick = onAdd,
+                    terrariumName = terrariumName,
+                    onTerrariumClick = onTerrariumClick,
                     today = LocalDate.of(2026, 10, 30)
                 )
             }
@@ -48,6 +57,23 @@ class AnimalProfileScreenTest {
         composeRule.onNodeWithText("marzec 2023").assertIsDisplayed()
         composeRule.onNodeWithText("3 lata, 7 miesięcy").assertIsDisplayed()
         composeRule.onNodeWithText("42 g").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsTerrariumNameAndOpensIt() {
+        var clicked = false
+        show(emptyList(), terrariumName = "Leśna oaza", onTerrariumClick = { clicked = true })
+
+        composeRule.onNodeWithText("Leśna oaza").performClick()
+
+        assertTrue(clicked)
+    }
+
+    @Test
+    fun animalWithoutTerrarium_showsMissingTerrariumInfo() {
+        show(emptyList(), animal = animal.copy(terrariumId = null))
+
+        composeRule.onNodeWithText("Brak przypisanego terrarium").assertIsDisplayed()
     }
 
     @Test

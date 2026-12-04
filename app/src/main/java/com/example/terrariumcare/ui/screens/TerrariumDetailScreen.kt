@@ -64,6 +64,7 @@ import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppTextField
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.TerrariumDetailsViewModel
+import com.example.terrariumcare.utils.pluralPl
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,13 +78,14 @@ fun TerrariumDetailsScreen(
     val terrarium by viewModel.terrarium.collectAsState()
     val residents by viewModel.residents.collectAsState()
     val logs by viewModel.recentLogs.collectAsState()
+    val animalCount by viewModel.animalCount.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Usunąć terrarium?") },
-            text = { Text("To trwale usunie to terrarium oraz wszystkie przypisane do niego zwierzęta.") },
+            text = { Text(deleteTerrariumMessage(animalCount)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
@@ -113,6 +115,13 @@ fun TerrariumDetailsScreen(
             onLogQuickAction = { type, notes -> viewModel.logQuickAction(type, notes) }
         )
     }
+}
+
+internal fun deleteTerrariumMessage(animalCount: Int): String {
+    val base = "To trwale usunie to terrarium."
+    if (animalCount == 0) return base
+    val animals = pluralPl(animalCount, "zwierzę zostanie", "zwierzęta zostaną", "zwierząt zostanie")
+    return "$base Zwierzęta nie zostaną usunięte: $animalCount $animals bez przypisanego terrarium."
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

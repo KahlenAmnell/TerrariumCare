@@ -1,6 +1,7 @@
 package com.example.terrariumcare.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,17 +66,21 @@ import java.time.LocalDate
 fun AnimalProfileScreen(
     onNavigateBack: () -> Unit,
     onAddCareEventClick: (Long) -> Unit = {},
+    onTerrariumClick: (Long) -> Unit = {},
     viewModel: AnimalProfileViewModel = hiltViewModel()
 ) {
     val animal by viewModel.animal.collectAsState()
     val journal by viewModel.careJournal.collectAsState()
+    val terrariumName by viewModel.terrariumName.collectAsState()
 
     animal?.let { current ->
         AnimalProfileContent(
             animal = current,
             careJournal = journal,
+            terrariumName = terrariumName,
             onNavigateBack = onNavigateBack,
-            onAddCareEventClick = { onAddCareEventClick(current.id) }
+            onAddCareEventClick = { onAddCareEventClick(current.id) },
+            onTerrariumClick = { current.terrariumId?.let(onTerrariumClick) }
         )
     }
 }
@@ -87,6 +92,8 @@ fun AnimalProfileContent(
     careJournal: List<CareJournalItem>,
     onNavigateBack: () -> Unit,
     onAddCareEventClick: () -> Unit,
+    terrariumName: String? = null,
+    onTerrariumClick: () -> Unit = {},
     today: LocalDate = LocalDate.now()
 ) {
     Scaffold(
@@ -170,6 +177,14 @@ fun AnimalProfileContent(
                             horizontalAlignment = Alignment.End
                         )
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    TerrariumRow(
+                        terrariumName = terrariumName,
+                        hasTerrarium = animal.terrariumId != null,
+                        onClick = onTerrariumClick
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -283,6 +298,32 @@ private fun AnimalPhoto(animal: Animal) {
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TerrariumRow(terrariumName: String?, hasTerrarium: Boolean, onClick: () -> Unit) {
+    val modifier = if (hasTerrarium) Modifier.fillMaxWidth().clickable(onClick = onClick) else Modifier.fillMaxWidth()
+    Column(modifier = modifier) {
+        Text(
+            text = "TERRARIUM",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        if (hasTerrarium) {
+            Text(
+                text = terrariumName.orEmpty(),
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Text(
+                text = "Brak przypisanego terrarium",
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.error
             )
         }
     }

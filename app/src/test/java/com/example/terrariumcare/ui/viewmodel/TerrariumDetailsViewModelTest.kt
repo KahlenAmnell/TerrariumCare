@@ -2,7 +2,11 @@ package com.example.terrariumcare.ui.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
+import com.example.terrariumcare.data.local.entities.AnimalEntity
+import com.example.terrariumcare.data.repository.AnimalRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
+import com.example.terrariumcare.testing.FakeAnimalDao
+import com.example.terrariumcare.testing.FakeLogEntryDao
 import com.example.terrariumcare.testing.FakeImageStorageManager
 import com.example.terrariumcare.testing.FakeTerrariumDao
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +29,7 @@ import org.junit.Test
 class TerrariumDetailsViewModelTest {
 
     private lateinit var dao: FakeTerrariumDao
+    private lateinit var animalDao: FakeAnimalDao
     private lateinit var images: FakeImageStorageManager
     private lateinit var repository: TerrariumRepository
 
@@ -32,6 +37,7 @@ class TerrariumDetailsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         dao = FakeTerrariumDao()
+        animalDao = FakeAnimalDao()
         images = FakeImageStorageManager()
         repository = TerrariumRepository(dao)
     }
@@ -42,7 +48,12 @@ class TerrariumDetailsViewModelTest {
     }
 
     private fun viewModel(id: Long) =
-        TerrariumDetailsViewModel(repository, images, SavedStateHandle(mapOf("terrariumId" to id)))
+        TerrariumDetailsViewModel(
+            repository,
+            AnimalRepository(animalDao, FakeLogEntryDao()),
+            images,
+            SavedStateHandle(mapOf("terrariumId" to id))
+        )
 
     private suspend fun seed(photo: String? = null): Long = repository.insertTerrarium(
         TerrariumEntity(
@@ -85,6 +96,22 @@ class TerrariumDetailsViewModelTest {
         assertNull(repository.getTerrariumById(id))
         assertEquals(listOf<String?>("/files/images/a.jpg"), images.deleted)
     }
+
+    @Test
+    fun animalCount_countsOnlyAnimalsOfThisTerrarium() = runBlocking {
+        val id = seed()
+        animalDao.animals.value = listOf(animal(1L, id), animal(2L, id), animal(3L, id + 1), animal(4L, null))
+        val vm = viewModel(id)
+        val job = vm.animalCount.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
+
+        assertEquals(2, vm.animalCount.value)
+        job.cancel()
+    }
+
+    private fun animal(id: Long, terrariumId: Long?) = AnimalEntity(
+        id = id, terrariumId = terrariumId, name = "Fern", species = "Gekon", scientificName = "C. ciliatus",
+        birthDate = "2023-03-01", sex = "FEMALE", currentWeight = 42.0, joinedDate = "2023-06-01"
+    )
 
     @Test
     fun deleteTerrarium_withoutPhoto_stillDeletesRow() = runBlocking {
