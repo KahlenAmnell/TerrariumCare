@@ -596,15 +596,50 @@ private fun ClimateSection(form: AddAnimalFormState, actions: AddAnimalActions) 
             )
         }
 
-        ClimateField(form.baskingTemp, actions.onBaskingTempChange, "Temperatura basking", "°C", Decimal)
-        ClimateField(form.warmSideTemp, actions.onWarmSideTempChange, "Temperatura ciepłej strony", "°C", Decimal)
-        ClimateField(form.coolSideTemp, actions.onCoolSideTempChange, "Temperatura chłodnej strony", "°C", Decimal)
-        ClimateField(form.nightTemp, actions.onNightTempChange, "Temperatura nocna", "°C", Decimal)
+        ClimateGroupTitle("Temperatura")
+        ClimateRow(
+            left = { ClimateField(form.baskingTemp, actions.onBaskingTempChange, "Basking", "°C", Decimal) },
+            right = { ClimateField(form.warmSideTemp, actions.onWarmSideTempChange, "Ciepła strona", "°C", Decimal) }
+        )
+        ClimateRow(
+            left = { ClimateField(form.coolSideTemp, actions.onCoolSideTempChange, "Chłodna strona", "°C", Decimal) },
+            right = { ClimateField(form.nightTemp, actions.onNightTempChange, "Noc", "°C", Decimal) }
+        )
+        Text(
+            text = "Basking to najcieplejsze miejsce w terrarium, np. pod lampą grzewczą, " +
+                "gdzie zwierzę się wygrzewa.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         form.errors.temperature?.let { FormErrorText(it) }
 
-        ClimateField(form.minHumidity, actions.onMinHumidityChange, "Min. wilgotność", "%", Number)
-        ClimateField(form.maxHumidity, actions.onMaxHumidityChange, "Maks. wilgotność", "%", Number)
+        ClimateGroupTitle("Wilgotność")
+        ClimateRow(
+            left = { ClimateField(form.minHumidity, actions.onMinHumidityChange, "Minimalna", "%", Number) },
+            right = { ClimateField(form.maxHumidity, actions.onMaxHumidityChange, "Maksymalna", "%", Number) }
+        )
         form.errors.humidity?.let { FormErrorText(it) }
+    }
+}
+
+@Composable
+private fun ClimateGroupTitle(text: String) {
+    Text(
+        text = text,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground
+    )
+}
+
+@Composable
+private fun ClimateRow(left: @Composable () -> Unit, right: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(modifier = Modifier.weight(1f)) { left() }
+        Box(modifier = Modifier.weight(1f)) { right() }
     }
 }
 
@@ -652,7 +687,7 @@ private val previewTerrarium = TerrariumEntity(
     width = 60, depth = 45, height = 60
 )
 
-@Preview(showBackground = true, heightDp = 2200)
+@Preview(showBackground = true, heightDp = 2000)
 @Composable
 fun AddAnimalScreenPreview() {
     TerrariumCareTheme {
