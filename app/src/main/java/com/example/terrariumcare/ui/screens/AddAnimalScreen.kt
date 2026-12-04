@@ -1,5 +1,6 @@
 package com.example.terrariumcare.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -179,6 +181,8 @@ fun AddAnimalScreen(
             onMinHumidityChange = viewModel::onMinHumidityChange,
             onMaxHumidityChange = viewModel::onMaxHumidityChange
         ),
+        hasUnsavedChanges = viewModel::hasUnsavedChanges,
+        onSaveClick = { viewModel.saveAnimal(onNavigateBack) },
         onNavigateBack = onNavigateBack
     )
 }
@@ -188,10 +192,41 @@ fun AddAnimalScreen(
 fun AddAnimalContent(
     form: AddAnimalFormState,
     actions: AddAnimalActions,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    hasUnsavedChanges: () -> Boolean = { false },
+    onSaveClick: () -> Unit = {}
 ) {
     var showBirthPicker by remember { mutableStateOf(false) }
     var showJoinedPicker by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
+
+    val requestBack = {
+        if (hasUnsavedChanges()) showExitDialog = true else onNavigateBack()
+    }
+    BackHandler(onBack = requestBack)
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("Niezapisane zmiany") },
+            text = { Text("Czy na pewno chcesz wyjść bez zapisania zmian?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitDialog = false
+                    onSaveClick()
+                }) { Text("Zapisz") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { showExitDialog = false }) { Text("Zostań") }
+                    TextButton(onClick = {
+                        showExitDialog = false
+                        onNavigateBack()
+                    }) { Text("Odrzuć zmiany") }
+                }
+            }
+        )
+    }
 
     if (showBirthPicker) {
         MonthYearPickerDialog(
@@ -243,7 +278,7 @@ fun AddAnimalContent(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onNavigateBack) {
+                IconButton(onClick = requestBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Wstecz",
@@ -252,7 +287,7 @@ fun AddAnimalContent(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = requestBack) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Zamknij",

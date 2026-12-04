@@ -107,6 +107,18 @@ class AddAnimalViewModel @Inject constructor(
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
+    private fun currentSnapshot(): List<Any?> = listOf(
+        name.value, photoUri.value, birthMonth.value, sex.value, weight.value, joinedDate.value,
+        notes.value, selectedSpecies.value?.id, isCustomSpecies.value, customSpeciesName.value,
+        customScientificName.value, baskingTemp.value, warmSideTemp.value, coolSideTemp.value,
+        nightTemp.value, minHumidity.value, maxHumidity.value, selectedTerrariumId.value
+    )
+
+    private val initialSnapshot = currentSnapshot()
+
+    /** True, jeśli użytkownik zmienił cokolwiek względem stanu początkowego formularza. */
+    fun hasUnsavedChanges(): Boolean = currentSnapshot() != initialSnapshot
+
     init {
         loadSpecies()
     }

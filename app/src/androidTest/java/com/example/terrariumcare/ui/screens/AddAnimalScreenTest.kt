@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -13,6 +14,7 @@ import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AddAnimalErrors
 import com.example.terrariumcare.ui.viewmodel.SpeciesLoadState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,11 +28,20 @@ class AddAnimalScreenTest {
 
     private fun show(
         form: AddAnimalFormState = AddAnimalFormState(joinedDate = LocalDate.of(2026, 10, 31)),
-        actions: AddAnimalActions = AddAnimalActions()
+        actions: AddAnimalActions = AddAnimalActions(),
+        hasUnsavedChanges: Boolean = false,
+        onSaveClick: () -> Unit = {},
+        onNavigateBack: () -> Unit = {}
     ) {
         composeRule.setContent {
             TerrariumCareTheme {
-                AddAnimalContent(form = form, actions = actions, onNavigateBack = {})
+                AddAnimalContent(
+                    form = form,
+                    actions = actions,
+                    onNavigateBack = onNavigateBack,
+                    hasUnsavedChanges = { hasUnsavedChanges },
+                    onSaveClick = onSaveClick
+                )
             }
         }
     }
@@ -93,6 +104,61 @@ class AddAnimalScreenTest {
         composeRule.onNodeWithText("Spróbuj ponownie").performClick()
 
         assertTrue(retried)
+    }
+
+    @Test
+    fun backWithoutChanges_leavesImmediately() {
+        var left = false
+        show(onNavigateBack = { left = true })
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+
+        assertTrue(left)
+    }
+
+    @Test
+    fun backWithUnsavedChanges_asksForConfirmation() {
+        var left = false
+        show(hasUnsavedChanges = true, onNavigateBack = { left = true })
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+
+        composeRule.onNodeWithText("Niezapisane zmiany").assertIsDisplayed()
+        assertFalse(left)
+    }
+
+    @Test
+    fun exitDialog_discardLeaves() {
+        var left = false
+        show(hasUnsavedChanges = true, onNavigateBack = { left = true })
+
+        composeRule.onNodeWithContentDescription("Zamknij").performClick()
+        composeRule.onNodeWithText("Odrzuć zmiany").performClick()
+
+        assertTrue(left)
+    }
+
+    @Test
+    fun exitDialog_stayKeepsForm() {
+        var left = false
+        show(hasUnsavedChanges = true, onNavigateBack = { left = true })
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+        composeRule.onNodeWithText("Zostań").performClick()
+
+        composeRule.onNodeWithText("Niezapisane zmiany").assertDoesNotExist()
+        assertFalse(left)
+    }
+
+    @Test
+    fun exitDialog_saveInvokesSave() {
+        var saved = false
+        show(hasUnsavedChanges = true, onSaveClick = { saved = true })
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+        composeRule.onNodeWithText("Zapisz").performClick()
+
+        assertTrue(saved)
     }
 
     @Test

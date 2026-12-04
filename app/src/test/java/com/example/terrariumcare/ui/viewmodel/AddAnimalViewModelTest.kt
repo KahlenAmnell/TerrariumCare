@@ -362,6 +362,44 @@ class AddAnimalViewModelTest {
     }
 
     @Test
+    fun hasUnsavedChanges_isFalseForUntouchedForm() {
+        assertFalse(createViewModel().hasUnsavedChanges())
+    }
+
+    @Test
+    fun hasUnsavedChanges_isFalseWhenOnlyTerrariumIsPreselected() {
+        assertFalse(createViewModel(mapOf("terrariumId" to 3L)).hasUnsavedChanges())
+    }
+
+    @Test
+    fun hasUnsavedChanges_isTrueAfterEditingAField() {
+        val vm = createViewModel()
+
+        vm.onNameChange("Olive")
+
+        assertTrue(vm.hasUnsavedChanges())
+    }
+
+    @Test
+    fun hasUnsavedChanges_isTrueAfterSelectingSpecies() {
+        val vm = createViewModel()
+
+        vm.onSpeciesSelected(vm.loadedSpecies())
+
+        assertTrue(vm.hasUnsavedChanges())
+    }
+
+    @Test
+    fun hasUnsavedChanges_isFalseAfterChangeIsReverted() {
+        val vm = createViewModel()
+
+        vm.onNameChange("Olive")
+        vm.onNameChange("")
+
+        assertFalse(vm.hasUnsavedChanges())
+    }
+
+    @Test
     fun errorsClear_whenFieldIsFixed() {
         val vm = createViewModel()
         vm.saveAnimal {}
