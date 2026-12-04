@@ -39,8 +39,8 @@ class AnimalListViewModel @Inject constructor(
         AnimalListUiState(
             items = animals
                 .sortedBy { it.name.lowercase() }
-                .map { AnimalListItem(it.toDomainModel(), namesById[it.terrariumId]) },
-            terrariumCount = animals.map { it.terrariumId }.distinct().size
+                .map { AnimalListItem(it.toDomainModel(), it.terrariumId?.let(namesById::get)) },
+            terrariumCount = animals.mapNotNull { it.terrariumId }.distinct().size
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AnimalListUiState())
 }

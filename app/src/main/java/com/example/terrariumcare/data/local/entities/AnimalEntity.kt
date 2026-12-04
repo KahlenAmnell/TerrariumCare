@@ -13,7 +13,7 @@ import java.time.LocalDate
             entity = TerrariumEntity::class,
             parentColumns = ["id"],
             childColumns = ["terrariumId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [Index("terrariumId")]
@@ -21,7 +21,7 @@ import java.time.LocalDate
 data class AnimalEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,
-    val terrariumId: Long,
+    val terrariumId: Long?,
     val name: String,
     val species: String,
     val scientificName: String,

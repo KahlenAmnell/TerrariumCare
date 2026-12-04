@@ -7,7 +7,7 @@ import java.util.Locale
 
 data class Animal(
     val id: Long,
-    val terrariumId: Long,
+    val terrariumId: Long?,
     val name: String,
     val species: String,
     val scientificName: String,
