@@ -7,6 +7,7 @@ import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.data.mappers.toDomainModel
 import com.example.terrariumcare.data.repository.AnimalRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
+import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.utils.ImageStorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,11 +39,9 @@ class TerrariumDetailsViewModel @Inject constructor(
             initialValue = null
         )
 
-    val animalCount: StateFlow<Int> = animalRepository.observeAnimalsForTerrarium(terrariumId)
-        .map { it.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-
-    val residents: StateFlow<List<String>> = MutableStateFlow(emptyList())
+    val residents: StateFlow<List<Animal>> = animalRepository.observeAnimalsForTerrarium(terrariumId)
+        .map { animals -> animals.sortedBy { it.name.lowercase() }.map { it.toDomainModel() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val recentLogs: StateFlow<List<LogEntryEntity>> = MutableStateFlow(emptyList())
 

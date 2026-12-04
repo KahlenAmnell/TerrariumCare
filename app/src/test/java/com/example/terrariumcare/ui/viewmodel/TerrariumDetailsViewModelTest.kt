@@ -98,18 +98,20 @@ class TerrariumDetailsViewModelTest {
     }
 
     @Test
-    fun animalCount_countsOnlyAnimalsOfThisTerrarium() = runBlocking {
+    fun residents_containsOnlyAnimalsOfThisTerrariumSortedByName() = runBlocking {
         val id = seed()
-        animalDao.animals.value = listOf(animal(1L, id), animal(2L, id), animal(3L, id + 1), animal(4L, null))
+        animalDao.animals.value = listOf(
+            animal(1L, id, "Moss"), animal(2L, id, "Fern"), animal(3L, id + 1, "Ochre"), animal(4L, null, "Rex")
+        )
         val vm = viewModel(id)
-        val job = vm.animalCount.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
+        val job = vm.residents.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
 
-        assertEquals(2, vm.animalCount.value)
+        assertEquals(listOf("Fern", "Moss"), vm.residents.value.map { it.name })
         job.cancel()
     }
 
-    private fun animal(id: Long, terrariumId: Long?) = AnimalEntity(
-        id = id, terrariumId = terrariumId, name = "Fern", species = "Gekon", scientificName = "C. ciliatus",
+    private fun animal(id: Long, terrariumId: Long?, name: String) = AnimalEntity(
+        id = id, terrariumId = terrariumId, name = name, species = "Gekon", scientificName = "C. ciliatus",
         birthDate = "2023-03-01", sex = "FEMALE", currentWeight = 42.0, joinedDate = "2023-06-01"
     )
 

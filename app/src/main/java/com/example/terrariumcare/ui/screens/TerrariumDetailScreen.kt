@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,9 +58,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
+import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.ui.components.AppButton
 import com.example.terrariumcare.ui.components.AppTextField
+import com.example.terrariumcare.ui.components.ResidentCard
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.TerrariumDetailsViewModel
 import com.example.terrariumcare.utils.pluralPl
@@ -78,14 +79,13 @@ fun TerrariumDetailsScreen(
     val terrarium by viewModel.terrarium.collectAsState()
     val residents by viewModel.residents.collectAsState()
     val logs by viewModel.recentLogs.collectAsState()
-    val animalCount by viewModel.animalCount.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Usunąć terrarium?") },
-            text = { Text(deleteTerrariumMessage(animalCount)) },
+            text = { Text(deleteTerrariumMessage(residents.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
@@ -128,7 +128,7 @@ internal fun deleteTerrariumMessage(animalCount: Int): String {
 @Composable
 fun TerrariumDetailsContent(
     terrarium: Terrarium,
-    residents: List<String>,
+    residents: List<Animal>,
     logs: List<LogEntryEntity>,
     onNavigateBack: () -> Unit,
     onNavigateToEditTerrarium: () -> Unit,
@@ -324,9 +324,21 @@ fun TerrariumDetailsContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(residents) { _ ->
-
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            residents.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    pair.forEach { animal ->
+                                        ResidentCard(
+                                            name = animal.name,
+                                            species = animal.species,
+                                            weight = animal.formattedWeight,
+                                            photoUri = animal.photoUri,
+                                            onClick = { onAnimalClick(animal.id) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
                         }
                     }
@@ -576,7 +588,18 @@ fun TerrariumDetailsScreenPreview() {
     TerrariumCareTheme {
         TerrariumDetailsContent(
             terrarium = sampleTerrarium,
-            residents = emptyList(),
+            residents = listOf(
+                Animal(
+                    id = 1L, terrariumId = 1L, name = "Fern", species = "Gekon orzęsiony",
+                    scientificName = "Correlophus ciliatus", birthDate = "2023-03-01", sex = "FEMALE",
+                    currentWeight = 42.0, joinedDate = "2023-06-01"
+                ),
+                Animal(
+                    id = 2L, terrariumId = 1L, name = "Moss", species = "Gekon orzęsiony",
+                    scientificName = "Correlophus ciliatus", birthDate = "2023-05-01", sex = "MALE",
+                    currentWeight = 38.0, joinedDate = "2023-06-01"
+                )
+            ),
             logs = emptyList(),
             onNavigateBack = {},
             onNavigateToEditTerrarium = {},
