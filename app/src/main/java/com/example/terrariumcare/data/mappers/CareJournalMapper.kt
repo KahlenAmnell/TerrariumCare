@@ -3,6 +3,7 @@ package com.example.terrariumcare.data.mappers
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.domain.model.CareJournalItem
+import com.example.terrariumcare.domain.model.title
 import java.time.LocalDate
 
 fun LogEntryEntity.toCareJournalItem(): CareJournalItem? {
@@ -10,17 +11,7 @@ fun LogEntryEntity.toCareJournalItem(): CareJournalItem? {
     val type = CareEventType.entries.firstOrNull { it.name.equals(eventType, ignoreCase = true) }
         ?: CareEventType.OTHER
 
-    val title = when (type) {
-        CareEventType.FEEDING -> "Karmienie"
-        CareEventType.SHEDDING -> "Wylinka"
-        CareEventType.WEIGHT -> "Ważenie"
-        CareEventType.SUPPLEMENT -> "Suplementacja"
-        CareEventType.CLEANING -> "Czyszczenie"
-        CareEventType.MISTING -> "Zraszanie"
-        CareEventType.HEALTH -> "Zdrowie"
-        CareEventType.MEASUREMENT -> "Pomiar"
-        CareEventType.OTHER -> "Wpis"
-    }
+    val title = type.title()
 
     val details = buildList {
         foodType?.takeIf { it.isNotBlank() }?.let { add(it) }

@@ -18,6 +18,18 @@ val SELECTABLE_CARE_EVENT_TYPES = listOf(
     CareEventType.HEALTH
 )
 
+fun CareEventType.title(): String = when (this) {
+    CareEventType.FEEDING -> "Karmienie"
+    CareEventType.SHEDDING -> "Wylinka"
+    CareEventType.WEIGHT -> "Ważenie"
+    CareEventType.SUPPLEMENT -> "Suplementacja"
+    CareEventType.CLEANING -> "Czyszczenie"
+    CareEventType.MISTING -> "Zraszanie"
+    CareEventType.HEALTH -> "Zdrowie"
+    CareEventType.MEASUREMENT -> "Pomiar"
+    CareEventType.OTHER -> "Wpis"
+}
+
 fun CareEventType.allowedTargets(): List<LogParentType> = when (this) {
     CareEventType.WEIGHT,
     CareEventType.SHEDDING,
