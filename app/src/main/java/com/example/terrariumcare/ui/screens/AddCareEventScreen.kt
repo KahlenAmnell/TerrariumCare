@@ -1,5 +1,6 @@
 package com.example.terrariumcare.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +21,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -43,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,25 +60,31 @@ import com.example.terrariumcare.data.local.entities.AnimalEntity
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.data.local.enums.LogParentType
+import com.example.terrariumcare.domain.model.Appetite
 import com.example.terrariumcare.domain.model.SELECTABLE_CARE_EVENT_TYPES
 import com.example.terrariumcare.domain.model.allowedTargets
 import com.example.terrariumcare.domain.model.title
 import com.example.terrariumcare.ui.components.AppDropdownField
 import com.example.terrariumcare.ui.components.AppPickerField
+import com.example.terrariumcare.ui.components.AppTextField
 import com.example.terrariumcare.ui.components.icon
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AddCareEventErrors
 import com.example.terrariumcare.ui.viewmodel.AddCareEventViewModel
+import com.example.terrariumcare.utils.pluralPl
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val POLISH = Locale("pl", "PL")
 private val DATE_FORMAT = DateTimeFormatter.ofPattern("d MMMM yyyy", POLISH)
 private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
+private val REMINDER_FORMAT = DateTimeFormatter.ofPattern("d MMM, HH:mm", POLISH)
 
 data class AddCareEventFormState(
     val eventType: CareEventType = CareEventType.FEEDING,
@@ -81,6 +95,14 @@ data class AddCareEventFormState(
     val selectedTerrariumId: Long? = null,
     val date: LocalDate = LocalDate.now(),
     val time: LocalTime = LocalTime.now(),
+    val foodType: String = "",
+    val amount: String = "",
+    val appetite: Appetite? = null,
+    val weight: String = "",
+    val notes: String = "",
+    val reminderEnabled: Boolean = false,
+    val reminderAt: LocalDateTime? = null,
+    val isSaving: Boolean = false,
     val errors: AddCareEventErrors = AddCareEventErrors()
 )
 
@@ -90,7 +112,13 @@ data class AddCareEventActions(
     val onAnimalSelected: (Long) -> Unit = {},
     val onTerrariumSelected: (Long) -> Unit = {},
     val onDateChange: (LocalDate) -> Unit = {},
-    val onTimeChange: (LocalTime) -> Unit = {}
+    val onTimeChange: (LocalTime) -> Unit = {},
+    val onFoodTypeChange: (String) -> Unit = {},
+    val onAmountChange: (String) -> Unit = {},
+    val onAppetiteChange: (Appetite?) -> Unit = {},
+    val onWeightChange: (String) -> Unit = {},
+    val onNotesChange: (String) -> Unit = {},
+    val onReminderChange: (Boolean) -> Unit = {}
 )
 
 @Composable
@@ -106,6 +134,14 @@ fun AddCareEventScreen(
     val selectedTerrariumId by viewModel.selectedTerrariumId.collectAsState()
     val date by viewModel.date.collectAsState()
     val time by viewModel.time.collectAsState()
+    val foodType by viewModel.foodType.collectAsState()
+    val amount by viewModel.amount.collectAsState()
+    val appetite by viewModel.appetite.collectAsState()
+    val weight by viewModel.weight.collectAsState()
+    val notes by viewModel.notes.collectAsState()
+    val reminderEnabled by viewModel.reminderEnabled.collectAsState()
+    val reminderAt by viewModel.reminderAt.collectAsState()
+    val isSaving by viewModel.isSaving.collectAsState()
     val errors by viewModel.errors.collectAsState()
 
     AddCareEventContent(
@@ -118,6 +154,14 @@ fun AddCareEventScreen(
             selectedTerrariumId = selectedTerrariumId,
             date = date,
             time = time,
+            foodType = foodType,
+            amount = amount,
+            appetite = appetite,
+            weight = weight,
+            notes = notes,
+            reminderEnabled = reminderEnabled,
+            reminderAt = reminderAt,
+            isSaving = isSaving,
             errors = errors
         ),
         actions = AddCareEventActions(
@@ -126,8 +170,16 @@ fun AddCareEventScreen(
             onAnimalSelected = viewModel::onAnimalSelected,
             onTerrariumSelected = viewModel::onTerrariumSelected,
             onDateChange = viewModel::onDateChange,
-            onTimeChange = viewModel::onTimeChange
+            onTimeChange = viewModel::onTimeChange,
+            onFoodTypeChange = viewModel::onFoodTypeChange,
+            onAmountChange = viewModel::onAmountChange,
+            onAppetiteChange = viewModel::onAppetiteChange,
+            onWeightChange = viewModel::onWeightChange,
+            onNotesChange = viewModel::onNotesChange,
+            onReminderChange = viewModel::onReminderChange
         ),
+        hasUnsavedChanges = viewModel::hasUnsavedChanges,
+        onSaveClick = { viewModel.saveEvent(onNavigateBack) },
         onNavigateBack = onNavigateBack
     )
 }
@@ -137,10 +189,41 @@ fun AddCareEventScreen(
 fun AddCareEventContent(
     form: AddCareEventFormState,
     actions: AddCareEventActions,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    hasUnsavedChanges: () -> Boolean = { false },
+    onSaveClick: () -> Unit = {}
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
+
+    val requestBack = {
+        if (hasUnsavedChanges()) showExitDialog = true else onNavigateBack()
+    }
+    BackHandler(onBack = requestBack)
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("Niezapisane zmiany") },
+            text = { Text("Czy na pewno chcesz wyjść bez zapisania zmian?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitDialog = false
+                    onSaveClick()
+                }) { Text("Zapisz") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { showExitDialog = false }) { Text("Zostań") }
+                    TextButton(onClick = {
+                        showExitDialog = false
+                        onNavigateBack()
+                    }) { Text("Odrzuć zmiany") }
+                }
+            }
+        )
+    }
 
     if (showDatePicker) {
         val pickerState = rememberDatePickerState(
@@ -197,7 +280,7 @@ fun AddCareEventContent(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onNavigateBack) {
+                IconButton(onClick = requestBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Wstecz",
@@ -206,7 +289,7 @@ fun AddCareEventContent(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = requestBack) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Zamknij",
@@ -253,8 +336,128 @@ fun AddCareEventContent(
             }
             form.errors.date?.let { ErrorText(it) }
 
+            EventDetailsSection(form = form, actions = actions)
+
+            AppTextField(
+                value = form.notes,
+                onValueChange = actions.onNotesChange,
+                label = "Notatki · opcjonalnie",
+                placeholder = "Np. zachowanie, uwagi",
+                singleLine = false
+            )
+
+            form.reminderAt?.let { reminderAt ->
+                ReminderRow(
+                    enabled = form.reminderEnabled,
+                    date = form.date,
+                    reminderAt = reminderAt,
+                    onChange = actions.onReminderChange
+                )
+            }
+
+            Button(
+                onClick = onSaveClick,
+                enabled = !form.isSaving,
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                if (form.isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text("Zapisz wpis opieki", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+@Composable
+private fun EventDetailsSection(form: AddCareEventFormState, actions: AddCareEventActions) {
+    when (form.eventType) {
+        CareEventType.FEEDING -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            AppTextField(
+                value = form.foodType,
+                onValueChange = actions.onFoodTypeChange,
+                label = "Pokarm",
+                placeholder = "Np. dieta dla gekonów"
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    AppTextField(
+                        value = form.amount,
+                        onValueChange = actions.onAmountChange,
+                        label = "Podana ilość",
+                        trailingText = "g",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        isError = form.errors.amount != null,
+                        errorMessage = form.errors.amount
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    AppDropdownField(
+                        selectedValue = form.appetite?.label ?: "Wybierz",
+                        options = Appetite.entries.map { it.label },
+                        label = "Apetyt",
+                        onValueChanged = { label ->
+                            actions.onAppetiteChange(Appetite.entries.firstOrNull { it.label == label })
+                        }
+                    )
+                }
+            }
+        }
+        CareEventType.WEIGHT -> AppTextField(
+            value = form.weight,
+            onValueChange = actions.onWeightChange,
+            label = "Waga",
+            trailingText = "g",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = form.errors.weight != null,
+            errorMessage = form.errors.weight
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun ReminderRow(
+    enabled: Boolean,
+    date: LocalDate,
+    reminderAt: LocalDateTime,
+    onChange: (Boolean) -> Unit
+) {
+    val days = ChronoUnit.DAYS.between(date, reminderAt.toLocalDate()).toInt()
+    val inDays = "Za $days ${pluralPl(days, "dzień", "dni", "dni")}"
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Notifications,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Przypomnij następnym razem",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                text = "$inDays · ${reminderAt.format(REMINDER_FORMAT)}",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = enabled, onCheckedChange = onChange)
     }
 }
 
@@ -430,7 +633,7 @@ private val previewAnimal = AnimalEntity(
     birthDate = "2023-03-01", sex = "FEMALE", currentWeight = 42.0, joinedDate = "2023-06-01"
 )
 
-@Preview(showBackground = true, heightDp = 1000)
+@Preview(showBackground = true, heightDp = 1400)
 @Composable
 fun AddCareEventScreenPreview() {
     TerrariumCareTheme {
@@ -439,7 +642,12 @@ fun AddCareEventScreenPreview() {
                 animals = listOf(previewAnimal),
                 selectedAnimalId = 1L,
                 date = LocalDate.of(2026, 10, 31),
-                time = LocalTime.of(19, 0)
+                time = LocalTime.of(19, 0),
+                foodType = "Dieta dla gekonów",
+                amount = "2",
+                appetite = Appetite.ATE_WELL,
+                reminderEnabled = true,
+                reminderAt = LocalDateTime.of(2026, 11, 2, 19, 0)
             ),
             actions = AddCareEventActions(),
             onNavigateBack = {}
@@ -447,7 +655,7 @@ fun AddCareEventScreenPreview() {
     }
 }
 
-@Preview(showBackground = true, heightDp = 1000)
+@Preview(showBackground = true, heightDp = 1400)
 @Composable
 fun AddCareEventScreenWeightPreview() {
     TerrariumCareTheme {

@@ -1,22 +1,28 @@
 package com.example.terrariumcare.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import com.example.terrariumcare.data.local.entities.AnimalEntity
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.data.local.enums.LogParentType
+import com.example.terrariumcare.domain.model.Appetite
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AddCareEventErrors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 class AddCareEventScreenTest {
@@ -39,11 +45,19 @@ class AddCareEventScreenTest {
             time = LocalTime.of(19, 0)
         ),
         actions: AddCareEventActions = AddCareEventActions(),
+        hasUnsavedChanges: Boolean = false,
+        onSaveClick: () -> Unit = {},
         onNavigateBack: () -> Unit = {}
     ) {
         composeRule.setContent {
             TerrariumCareTheme {
-                AddCareEventContent(form = form, actions = actions, onNavigateBack = onNavigateBack)
+                AddCareEventContent(
+                    form = form,
+                    actions = actions,
+                    onNavigateBack = onNavigateBack,
+                    hasUnsavedChanges = { hasUnsavedChanges },
+                    onSaveClick = onSaveClick
+                )
             }
         }
     }
@@ -145,6 +159,149 @@ class AddCareEventScreenTest {
         show(form = AddCareEventFormState(errors = AddCareEventErrors(target = "Wybierz zwierzę")))
 
         composeRule.onNodeWithText("Wybierz zwierzę").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun feeding_showsFoodFieldsAndReportsAppetite() {
+        var appetite: Appetite? = null
+        show(actions = AddCareEventActions(onAppetiteChange = { appetite = it }))
+
+        composeRule.onNodeWithText("Pokarm").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Podana ilość").assertIsDisplayed()
+        composeRule.onNodeWithText("Wybierz").performScrollTo().performClick()
+        composeRule.onNodeWithText("Odmówiło").performClick()
+
+        assertEquals(Appetite.REFUSED, appetite)
+    }
+
+    @Test
+    fun weight_showsWeightFieldInsteadOfFoodFields() {
+        show(form = AddCareEventFormState(eventType = CareEventType.WEIGHT))
+
+        composeRule.onNodeWithText("Waga").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Pokarm").assertDoesNotExist()
+    }
+
+    @Test
+    fun misting_hasNoTypeSpecificFields() {
+        show(form = AddCareEventFormState(eventType = CareEventType.MISTING))
+
+        composeRule.onNodeWithText("Pokarm").assertDoesNotExist()
+        composeRule.onNodeWithText("Waga").assertDoesNotExist()
+    }
+
+    @Test
+    fun showsFieldErrors() {
+        show(
+            form = AddCareEventFormState(
+                eventType = CareEventType.WEIGHT,
+                errors = AddCareEventErrors(weight = "Podaj wagę większą od zera")
+            )
+        )
+
+        composeRule.onNodeWithText("Podaj wagę większą od zera").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun typingNotes_invokesCallback() {
+        var typed = ""
+        show(
+            form = AddCareEventFormState(eventType = CareEventType.MISTING),
+            actions = AddCareEventActions(onNotesChange = { typed = it })
+        )
+
+        composeRule.onNode(hasSetTextAction()).performScrollTo().performTextInput("Uwaga")
+
+        assertEquals("Uwaga", typed)
+    }
+
+    @Test
+    fun reminder_isHiddenWithoutSuggestedDate() {
+        show(form = AddCareEventFormState(eventType = CareEventType.HEALTH))
+
+        composeRule.onNodeWithText("Przypomnij następnym razem").assertDoesNotExist()
+    }
+
+    @Test
+    fun reminder_showsNextTermAndTogglesSwitch() {
+        var enabled: Boolean? = null
+        show(
+            form = AddCareEventFormState(
+                date = LocalDate.of(2026, 10, 31),
+                time = LocalTime.of(19, 0),
+                reminderAt = LocalDateTime.of(2026, 11, 2, 19, 0)
+            ),
+            actions = AddCareEventActions(onReminderChange = { enabled = it })
+        )
+
+        composeRule.onNodeWithText("Za 2 dni", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Przypomnij następnym razem").assertIsDisplayed()
+        composeRule.onNode(isToggleable()).performClick()
+
+        assertEquals(true, enabled)
+    }
+
+    @Test
+    fun saveButton_invokesSave() {
+        var saved = false
+        show(onSaveClick = { saved = true })
+
+        composeRule.onNodeWithText("Zapisz wpis opieki").performScrollTo().performClick()
+
+        assertTrue(saved)
+    }
+
+    @Test
+    fun backWithoutChanges_leavesImmediately() {
+        var left = false
+        show(onNavigateBack = { left = true })
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+
+        assertTrue(left)
+    }
+
+    @Test
+    fun backWithUnsavedChanges_asksForConfirmation() {
+        var left = false
+        show(hasUnsavedChanges = true, onNavigateBack = { left = true })
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+
+        composeRule.onNodeWithText("Niezapisane zmiany").assertIsDisplayed()
+        assertFalse(left)
+    }
+
+    @Test
+    fun exitDialog_discardLeaves() {
+        var left = false
+        show(hasUnsavedChanges = true, onNavigateBack = { left = true })
+
+        composeRule.onNodeWithContentDescription("Zamknij").performClick()
+        composeRule.onNodeWithText("Odrzuć zmiany").performClick()
+
+        assertTrue(left)
+    }
+
+    @Test
+    fun exitDialog_stayKeepsForm() {
+        show(hasUnsavedChanges = true)
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+        composeRule.onNodeWithText("Zostań").performClick()
+
+        composeRule.onNodeWithText("Niezapisane zmiany").assertDoesNotExist()
+    }
+
+    @Test
+    fun exitDialog_saveInvokesSave() {
+        var saved = false
+        show(hasUnsavedChanges = true, onSaveClick = { saved = true })
+
+        composeRule.onNodeWithContentDescription("Wstecz").performClick()
+        composeRule.onNodeWithText("Zapisz").performClick()
+
+        assertTrue(saved)
     }
 
     @Test
