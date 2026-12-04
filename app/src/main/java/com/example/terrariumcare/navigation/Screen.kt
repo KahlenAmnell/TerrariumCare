@@ -21,6 +21,19 @@ sealed class Screen(val route: String) {
         fun createRoute(animalId: Long) = "animal/$animalId"
     }
     object Calendar : Screen("calendar")
-    object AddCareEvent : Screen("add_care_event")
+    object AddCareEvent : Screen("add_care_event?animalId={animalId}&terrariumId={terrariumId}&eventType={eventType}") {
+        fun createRoute(
+            animalId: Long? = null,
+            terrariumId: Long? = null,
+            eventType: String? = null
+        ): String {
+            val params = listOfNotNull(
+                animalId?.let { "animalId=$it" },
+                terrariumId?.let { "terrariumId=$it" },
+                eventType?.let { "eventType=$it" }
+            )
+            return if (params.isEmpty()) "add_care_event" else "add_care_event?" + params.joinToString("&")
+        }
+    }
     object Settings : Screen("settings")
 }

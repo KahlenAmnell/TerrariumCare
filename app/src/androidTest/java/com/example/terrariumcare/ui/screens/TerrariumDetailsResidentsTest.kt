@@ -1,14 +1,18 @@
 package com.example.terrariumcare.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -29,7 +33,11 @@ class TerrariumDetailsResidentsTest {
         currentWeight = 42.0, joinedDate = "2023-06-01"
     )
 
-    private fun show(residents: List<Animal>, onAnimalClick: (Long) -> Unit = {}) {
+    private fun show(
+        residents: List<Animal>,
+        onAnimalClick: (Long) -> Unit = {},
+        onAddCareEventClick: () -> Unit = {}
+    ) {
         composeRule.setContent {
             TerrariumCareTheme {
                 TerrariumDetailsContent(
@@ -41,7 +49,8 @@ class TerrariumDetailsResidentsTest {
                     onDeleteTerrariumClick = {},
                     onNavigateToAddAnimal = {},
                     onAnimalClick = onAnimalClick,
-                    onLogQuickAction = { _, _ -> }
+                    onLogQuickAction = { _, _ -> },
+                    onAddCareEventClick = onAddCareEventClick
                 )
             }
         }
@@ -72,5 +81,16 @@ class TerrariumDetailsResidentsTest {
         show(emptyList())
 
         composeRule.onNodeWithText("Brak zwierząt w tym terrarium.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun addCareEventButton_invokesCallback() {
+        var clicked = false
+        show(emptyList(), onAddCareEventClick = { clicked = true })
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("+ Dodaj wpis opieki"))
+        composeRule.onNodeWithText("+ Dodaj wpis opieki").performClick()
+
+        assertTrue(clicked)
     }
 }

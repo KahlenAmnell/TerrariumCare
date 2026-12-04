@@ -78,6 +78,7 @@ fun TerrariumDetailsScreen(
     onNavigateToEditTerrarium: (Long) -> Unit,
     onNavigateToAddAnimal: (Long) -> Unit,
     onAnimalClick: (Long) -> Unit,
+    onAddCareEventClick: (Long) -> Unit = {},
     viewModel: TerrariumDetailsViewModel = hiltViewModel()
 ) {
     val terrarium by viewModel.terrarium.collectAsState()
@@ -167,6 +168,7 @@ fun TerrariumDetailsScreen(
                 if (assignable.isEmpty()) onNavigateToAddAnimal(current.id) else showAddChoice = true
             },
             onAnimalClick = onAnimalClick,
+            onAddCareEventClick = { onAddCareEventClick(current.id) },
             onLogQuickAction = { type, notes -> viewModel.logQuickAction(type, notes) }
         )
     }
@@ -190,7 +192,8 @@ fun TerrariumDetailsContent(
     onDeleteTerrariumClick: () -> Unit,
     onNavigateToAddAnimal: () -> Unit,
     onAnimalClick: (Long) -> Unit,
-    onLogQuickAction: (String, String) -> Unit
+    onLogQuickAction: (String, String) -> Unit,
+    onAddCareEventClick: () -> Unit = {}
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var readingValue by remember { mutableStateOf("24.6") }
@@ -617,6 +620,13 @@ fun TerrariumDetailsContent(
                         onClick = { onLogQuickAction(selectedReadingType, readingValue) }
                     )
                 }
+            }
+
+            item {
+                AppButton(
+                    text = "+ Dodaj wpis opieki",
+                    onClick = onAddCareEventClick
+                )
             }
         }
     }
