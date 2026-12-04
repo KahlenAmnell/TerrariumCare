@@ -34,6 +34,28 @@ class CareJournalMapperTest {
     }
 
     @Test
+    fun newEventTypes_haveTitles() {
+        assertEquals("Zraszanie", log(eventType = "MISTING").toCareJournalItem()!!.title)
+        assertEquals("Zdrowie", log(eventType = "HEALTH").toCareJournalItem()!!.title)
+        assertEquals("Pomiar", log(eventType = "MEASUREMENT").toCareJournalItem()!!.title)
+    }
+
+    @Test
+    fun weightEntry_showsWeightInSubtitle() {
+        val item = log(eventType = "WEIGHT").copy(measuredWeight = 42.5).toCareJournalItem()!!
+
+        assertEquals("42,5 g", item.subtitle)
+    }
+
+    @Test
+    fun measurementEntry_showsTemperatureAndHumidity() {
+        val item = log(eventType = "MEASUREMENT")
+            .copy(measuredTemperature = 24.6, measuredHumidity = 76).toCareJournalItem()!!
+
+        assertEquals("24,6 °C · 76%", item.subtitle)
+    }
+
+    @Test
     fun entryWithoutDetails_hasEmptySubtitle() {
         assertEquals("", log(eventType = "SHEDDING").toCareJournalItem()!!.subtitle)
     }

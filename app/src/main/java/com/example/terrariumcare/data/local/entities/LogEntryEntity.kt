@@ -22,7 +22,9 @@ data class LogEntryEntity(
     val appetite: String? = null,
     val notes: String? = null,
     val reminderEnabled: Boolean = false,
+    val reminderDate: String? = null,
 
+    val measuredWeight: Double? = null,
     val measuredTemperature: Double? = null,
     val measuredHumidity: Int? = null
 )
