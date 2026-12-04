@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -48,11 +47,8 @@ fun MainContainerScreen(
         onNavigateToRoute = { route ->
             if (currentRoute != route) {
                 navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
+                    popUpTo(navController.graph.findStartDestination().id)
                     launchSingleTop = true
-                    restoreState = true
                 }
             }
         }
@@ -191,11 +187,6 @@ fun MainContainerScreen(
                     onAddAnimalClick = { navController.navigate(Screen.AddAnimal.createRoute()) }
                 )
             }
-            composable(Screen.Calendar.route) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Calendar Screen", color = MaterialTheme.colorScheme.onBackground)
-                }
-            }
             composable(Screen.Settings.route) {
                 SettingsScreen()
             }
@@ -224,11 +215,6 @@ fun MainContainerContent(
                     contentDescription = "Zwierzęta"
                 )
             }
-        ),
-        NavigationItem(
-            title = "Kalendarz",
-            route = Screen.Calendar.route,
-            icon = { Icon(Icons.Default.DateRange, contentDescription = "Kalendarz") }
         ),
         NavigationItem(
             title = "Ustawienia",
