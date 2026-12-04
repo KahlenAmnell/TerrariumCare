@@ -38,15 +38,14 @@ import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 fun TerrariumCard(
     name: String,
     habitat: String,
-    residents: List<String>, // TODO: change to Animal model
+    residentCount: Int,
     temperature: String,
     humidity: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     photoUri: String? = null
 ) {
-    val amountOfAnimals = residents.size
-    val residentsText = if (amountOfAnimals == 1) "$amountOfAnimals mieszkaniec" else "$amountOfAnimals mieszkańców"
+    val residentsText = if (residentCount == 1) "$residentCount mieszkaniec" else "$residentCount mieszkańców"
 
     Card(
         modifier = modifier
@@ -127,7 +126,7 @@ fun TerrariumCardPreview() {
             TerrariumCard(
                 name = "Terrarium Tropikalne",
                 habitat = "Tropikalne",
-                residents = listOf("Leopard", "Lew"),
+                residentCount = 2,
                 temperature = "26°C",
                 humidity = "75%",
                 onClick = {}

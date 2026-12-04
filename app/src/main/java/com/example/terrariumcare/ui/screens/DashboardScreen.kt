@@ -37,9 +37,11 @@ fun DashboardScreen(
     onTerrariumClick: (Long) -> Unit
 ) {
     val terrariums by viewModel.terrariums.collectAsState()
+    val residentCounts by viewModel.residentCounts.collectAsState()
 
     DashboardContent(
         terrariums = terrariums,
+        residentCounts = residentCounts,
         onNavigateToAddTerrarium = onNavigateToAddTerrarium,
         onTerrariumClick = onTerrariumClick
     )
@@ -49,7 +51,8 @@ fun DashboardScreen(
 fun DashboardContent(
     terrariums: List<TerrariumEntity>,
     onNavigateToAddTerrarium: () -> Unit,
-    onTerrariumClick: (Long) -> Unit
+    onTerrariumClick: (Long) -> Unit,
+    residentCounts: Map<Long, Int> = emptyMap()
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -93,7 +96,7 @@ fun DashboardContent(
                     TerrariumCard(
                         name = terrarium.name,
                         habitat = terrarium.habitatType,
-                        residents = emptyList(),
+                        residentCount = residentCounts[terrarium.id] ?: 0,
                         temperature = "24.6 °C",
                         humidity = "76%",
                         onClick = { onTerrariumClick(terrarium.id) },
@@ -139,6 +142,7 @@ fun DashboardScreenPreview() {
     TerrariumCareTheme {
         DashboardContent(
             terrariums = sampleTerrariums,
+            residentCounts = mapOf(1L to 2),
             onNavigateToAddTerrarium = {},
             onTerrariumClick = {}
         )
