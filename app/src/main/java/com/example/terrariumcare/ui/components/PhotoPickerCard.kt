@@ -66,7 +66,7 @@ fun PhotoPickerCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var showSourceDialog by remember { mutableStateOf(false) }
+    var showSourceDialog by rememberSaveable { mutableStateOf(false) }
     var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(

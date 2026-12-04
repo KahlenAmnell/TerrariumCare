@@ -74,14 +74,14 @@ fun TerrariumCard(
                 if (!photoUri.isNullOrBlank()) {
                     AsyncImage(
                         model = photoUri,
-                        contentDescription = "Zdjęcie terrarium",
+                        contentDescription = "Zdjęcie terrarium $name",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.Home,
-                        contentDescription = "Zdjęcie terrarium",
+                        contentDescription = "Zdjęcie terrarium $name",
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(36.dp)
                     )

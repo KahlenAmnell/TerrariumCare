@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,7 +34,8 @@ fun AppPickerField(
     modifier: Modifier = Modifier,
     placeholder: String = "Wybierz",
     isError: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    icon: ImageVector = Icons.Default.DateRange
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -68,7 +70,7 @@ fun AppPickerField(
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
-                    imageVector = Icons.Default.DateRange,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)

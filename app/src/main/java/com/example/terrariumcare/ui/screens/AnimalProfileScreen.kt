@@ -20,15 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,11 +43,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +62,8 @@ import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.domain.model.Animal
 import com.example.terrariumcare.domain.model.CareJournalItem
 import com.example.terrariumcare.ui.components.AppButton
+import com.example.terrariumcare.ui.components.CareJournalRow
+import com.example.terrariumcare.ui.components.icon
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AnimalProfileViewModel
 import java.time.LocalDate
@@ -82,7 +79,7 @@ fun AnimalProfileScreen(
     val animal by viewModel.animal.collectAsState()
     val journal by viewModel.careJournal.collectAsState()
     val terrariumName by viewModel.terrariumName.collectAsState()
-    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -345,7 +342,7 @@ private fun AnimalPhoto(animal: Animal) {
         if (!animal.photoUri.isNullOrBlank()) {
             AsyncImage(
                 model = animal.photoUri,
-                contentDescription = "Zdjęcie zwierzęcia",
+                contentDescription = "Zdjęcie zwierzęcia ${animal.name}",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -422,67 +419,6 @@ private fun LabeledValue(
             textAlign = if (horizontalAlignment == Alignment.End) TextAlign.End else TextAlign.Start
         )
     }
-}
-
-@Composable
-private fun CareJournalRow(entry: CareJournalItem) {
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = iconFor(entry.type),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                if (entry.subtitle.isNotBlank()) {
-                    Text(
-                        text = entry.subtitle,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = entry.formattedDate,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-private fun iconFor(type: CareEventType): ImageVector = when (type) {
-    CareEventType.FEEDING -> Icons.Default.Restaurant
-    CareEventType.WEIGHT -> Icons.Default.Scale
-    CareEventType.SHEDDING -> Icons.Default.AutoAwesome
-    CareEventType.SUPPLEMENT -> Icons.Default.Medication
-    CareEventType.CLEANING -> Icons.Default.CleaningServices
-    CareEventType.OTHER -> Icons.Default.Edit
 }
 
 @Preview(showBackground = true, heightDp = 1200)

@@ -27,6 +27,9 @@ interface LogEntryDao {
     @Query("SELECT * FROM log_entries WHERE parentId = :parentId AND parentType = :parentType AND (measuredTemperature IS NOT NULL OR measuredHumidity IS NOT NULL) ORDER BY date DESC, time DESC LIMIT 1")
     suspend fun getLatestMeasurement(parentId: Long, parentType: String): LogEntryEntity?
 
+    @Query("SELECT * FROM log_entries WHERE parentType = 'TERRARIUM' AND (measuredTemperature IS NOT NULL OR measuredHumidity IS NOT NULL) ORDER BY date DESC, time DESC, id DESC")
+    fun getTerrariumMeasurements(): Flow<List<LogEntryEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLogEntry(logEntry: LogEntryEntity): Long
 

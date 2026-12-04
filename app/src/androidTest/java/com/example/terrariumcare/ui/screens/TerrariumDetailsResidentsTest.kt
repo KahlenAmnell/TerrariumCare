@@ -1,16 +1,27 @@
 package com.example.terrariumcare.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import com.example.terrariumcare.domain.model.Animal
+import com.example.terrariumcare.data.local.enums.CareEventType
+import com.example.terrariumcare.domain.model.CareJournalItem
+import com.example.terrariumcare.domain.model.ClimateReadings
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
 
 class TerrariumDetailsResidentsTest {
 
@@ -29,19 +40,28 @@ class TerrariumDetailsResidentsTest {
         currentWeight = 42.0, joinedDate = "2023-06-01"
     )
 
-    private fun show(residents: List<Animal>, onAnimalClick: (Long) -> Unit = {}) {
+    private fun show(
+        residents: List<Animal>,
+        onAnimalClick: (Long) -> Unit = {},
+        onAddCareEventClick: () -> Unit = {},
+        onSaveMeasurement: (Boolean, String) -> Unit = { _, _ -> },
+        climate: ClimateReadings = ClimateReadings(),
+        journal: List<CareJournalItem> = emptyList()
+    ) {
         composeRule.setContent {
             TerrariumCareTheme {
                 TerrariumDetailsContent(
                     terrarium = terrarium,
                     residents = residents,
-                    logs = emptyList(),
+                    journal = journal,
                     onNavigateBack = {},
                     onNavigateToEditTerrarium = {},
                     onDeleteTerrariumClick = {},
                     onNavigateToAddAnimal = {},
                     onAnimalClick = onAnimalClick,
-                    onLogQuickAction = { _, _ -> }
+                    onSaveMeasurement = onSaveMeasurement,
+                    climate = climate,
+                    onAddCareEventClick = onAddCareEventClick
                 )
             }
         }
@@ -72,5 +92,81 @@ class TerrariumDetailsResidentsTest {
         show(emptyList())
 
         composeRule.onNodeWithText("Brak zwierząt w tym terrarium.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun addCareEventButton_invokesCallback() {
+        var clicked = false
+        show(emptyList(), onAddCareEventClick = { clicked = true })
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("+ Dodaj wpis opieki"))
+        composeRule.onNodeWithText("+ Dodaj wpis opieki").performClick()
+
+        assertTrue(clicked)
+    }
+
+    @Test
+    fun climateCards_showLatestReadings() {
+        show(
+            emptyList(),
+            climate = ClimateReadings(
+                temperature = 24.6,
+                humidity = 76,
+                measuredAt = java.time.LocalDateTime.now()
+            )
+        )
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("24,6°"))
+        composeRule.onNodeWithText("24,6°").assertIsDisplayed()
+        composeRule.onNodeWithText("76%").assertIsDisplayed()
+    }
+
+    @Test
+    fun saveMeasurement_withValidValue_invokesCallback() {
+        var saved: Pair<Boolean, String>? = null
+        show(emptyList(), onSaveMeasurement = { isTemperature, value -> saved = isTemperature to value })
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Zapisz pomiar"))
+        composeRule.onNode(hasSetTextAction()).performTextInput("24,5")
+        composeRule.onNodeWithText("Zapisz pomiar").performClick()
+
+        assertEquals(true to "24,5", saved)
+    }
+
+    @Test
+    fun saveMeasurement_withInvalidValue_showsErrorAndSkipsCallback() {
+        var called = false
+        show(emptyList(), onSaveMeasurement = { _, _ -> called = true })
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Zapisz pomiar"))
+        composeRule.onNode(hasSetTextAction()).performTextInput("abc")
+        composeRule.onNodeWithText("Zapisz pomiar").performClick()
+
+        composeRule.onNodeWithText("Podaj temperaturę od -30 do 80 °C").assertIsDisplayed()
+        assertFalse(called)
+    }
+
+    @Test
+    fun journal_withoutEntries_showsPlaceholder() {
+        show(emptyList())
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Brak wpisów w dzienniku."))
+        composeRule.onNodeWithText("Dziennik opieki").assertIsDisplayed()
+        composeRule.onNodeWithText("Brak wpisów w dzienniku.").assertIsDisplayed()
+    }
+
+    @Test
+    fun journal_showsEntries() {
+        show(
+            emptyList(),
+            journal = listOf(
+                CareJournalItem(1, CareEventType.MISTING, "Zraszanie", "Rano", LocalDate.of(2026, 10, 29)),
+                CareJournalItem(2, CareEventType.MEASUREMENT, "Pomiar", "24 °C · 70%", LocalDate.of(2026, 10, 28))
+            )
+        )
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Pomiar"))
+        composeRule.onNodeWithText("Zraszanie").assertIsDisplayed()
+        composeRule.onNodeWithText("24 °C · 70%").assertIsDisplayed()
     }
 }

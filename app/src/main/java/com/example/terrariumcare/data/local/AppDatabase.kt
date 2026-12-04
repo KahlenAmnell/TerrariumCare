@@ -16,7 +16,7 @@ import com.example.terrariumcare.data.local.entities.TerrariumEntity
 
 @Database(
     entities = [TerrariumEntity::class, AnimalEntity::class, LogEntryEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(DateConverters::class, EnumConverters::class)

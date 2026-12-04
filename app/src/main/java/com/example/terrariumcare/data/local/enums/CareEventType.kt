@@ -6,5 +6,8 @@ enum class CareEventType {
     WEIGHT,
     SUPPLEMENT,
     CLEANING,
+    MISTING,
+    HEALTH,
+    MEASUREMENT,
     OTHER
 }

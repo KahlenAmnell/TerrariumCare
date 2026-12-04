@@ -3,6 +3,7 @@ package com.example.terrariumcare.data.mappers
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
 import com.example.terrariumcare.data.local.enums.CareEventType
 import com.example.terrariumcare.domain.model.CareJournalItem
+import com.example.terrariumcare.domain.model.title
 import java.time.LocalDate
 
 fun LogEntryEntity.toCareJournalItem(): CareJournalItem? {
@@ -10,18 +11,14 @@ fun LogEntryEntity.toCareJournalItem(): CareJournalItem? {
     val type = CareEventType.entries.firstOrNull { it.name.equals(eventType, ignoreCase = true) }
         ?: CareEventType.OTHER
 
-    val title = when (type) {
-        CareEventType.FEEDING -> "Karmienie"
-        CareEventType.SHEDDING -> "Wylinka"
-        CareEventType.WEIGHT -> "Ważenie"
-        CareEventType.SUPPLEMENT -> "Suplementacja"
-        CareEventType.CLEANING -> "Czyszczenie"
-        CareEventType.OTHER -> "Wpis"
-    }
+    val title = type.title()
 
     val details = buildList {
         foodType?.takeIf { it.isNotBlank() }?.let { add(it) }
-        amountOffered?.let { add(if (it % 1.0 == 0.0) "${it.toInt()} g" else "$it g") }
+        amountOffered?.let { add("${formatNumber(it)} g") }
+        measuredWeight?.let { add("${formatNumber(it)} g") }
+        measuredTemperature?.let { add("${formatNumber(it)} °C") }
+        measuredHumidity?.let { add("$it%") }
         appetite?.takeIf { it.isNotBlank() }?.let { add(it) }
         notes?.takeIf { it.isNotBlank() }?.let { add(it) }
     }
@@ -34,3 +31,6 @@ fun LogEntryEntity.toCareJournalItem(): CareJournalItem? {
         date = parsedDate
     )
 }
+
+private fun formatNumber(value: Double): String =
+    if (value % 1.0 == 0.0) value.toInt().toString() else value.toString().replace('.', ',')

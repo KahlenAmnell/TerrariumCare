@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -30,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.terrariumcare.R
 import com.example.terrariumcare.navigation.Screen
+import com.example.terrariumcare.navigation.tabRouteFor
 import com.example.terrariumcare.ui.theme.TerrariumCareTheme
 import com.example.terrariumcare.ui.viewmodel.AddTerrariumViewModel
 import com.example.terrariumcare.ui.viewmodel.TerrariumListViewModel
@@ -43,16 +43,19 @@ fun MainContainerScreen(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: Screen.Dashboard.route
 
+    val selectedRoute = tabRouteFor(
+        route = navBackStackEntry?.destination?.route,
+        hasAnimalArgument = (navBackStackEntry?.arguments?.getLong("animalId", -1L) ?: -1L) > 0
+    )
+
     MainContainerContent(
         currentRoute = currentRoute,
+        selectedRoute = selectedRoute,
         onNavigateToRoute = { route ->
             if (currentRoute != route) {
                 navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
+                    popUpTo(navController.graph.findStartDestination().id)
                     launchSingleTop = true
-                    restoreState = true
                 }
             }
         }
@@ -99,6 +102,9 @@ fun MainContainerScreen(
                     },
                     onAnimalClick = { animalId ->
                         navController.navigate(Screen.Animal.createRoute(animalId))
+                    },
+                    onAddCareEventClick = { terrariumId ->
+                        navController.navigate(Screen.AddCareEvent.createRoute(terrariumId = terrariumId))
                     }
                 )
             }
@@ -127,8 +133,32 @@ fun MainContainerScreen(
                     },
                     onEditAnimalClick = { animalId ->
                         navController.navigate(Screen.EditAnimal.createRoute(animalId))
+                    },
+                    onAddCareEventClick = { animalId ->
+                        navController.navigate(Screen.AddCareEvent.createRoute(animalId = animalId))
                     }
                 )
+            }
+
+            composable(
+                route = Screen.AddCareEvent.route,
+                arguments = listOf(
+                    navArgument("animalId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                    navArgument("terrariumId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                    navArgument("eventType") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) {
+                AddCareEventScreen(onNavigateBack = { navController.popBackStack() })
             }
 
             composable(
@@ -164,15 +194,8 @@ fun MainContainerScreen(
                     onAddAnimalClick = { navController.navigate(Screen.AddAnimal.createRoute()) }
                 )
             }
-            composable(Screen.Calendar.route) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Calendar Screen", color = MaterialTheme.colorScheme.onBackground)
-                }
-            }
             composable(Screen.Settings.route) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Settings Screen", color = MaterialTheme.colorScheme.onBackground)
-                }
+                SettingsScreen()
             }
         }
     }
@@ -181,6 +204,7 @@ fun MainContainerScreen(
 @Composable
 fun MainContainerContent(
     currentRoute: String,
+    selectedRoute: String = currentRoute,
     onNavigateToRoute: (String) -> Unit,
     content: @Composable (PaddingValues) -> Unit
 ) {
@@ -201,11 +225,6 @@ fun MainContainerContent(
             }
         ),
         NavigationItem(
-            title = "Kalendarz",
-            route = Screen.Calendar.route,
-            icon = { Icon(Icons.Default.DateRange, contentDescription = "Kalendarz") }
-        ),
-        NavigationItem(
             title = "Ustawienia",
             route = Screen.Settings.route,
             icon = { Icon(Icons.Default.Settings, contentDescription = "Ustawienia") }
@@ -223,7 +242,7 @@ fun MainContainerContent(
                     NavigationBarItem(
                         icon = item.icon,
                         label = { Text(item.title) },
-                        selected = currentRoute == item.route,
+                        selected = selectedRoute == item.route,
                         onClick = { onNavigateToRoute(item.route) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,

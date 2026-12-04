@@ -4,17 +4,24 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.terrariumcare.data.local.entities.LogEntryEntity
+import com.example.terrariumcare.data.mappers.toCareJournalItem
 import com.example.terrariumcare.data.mappers.toDomainModel
 import com.example.terrariumcare.data.repository.AnimalRepository
+import com.example.terrariumcare.data.repository.LogRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
 import com.example.terrariumcare.domain.compatibility.AnimalRequirements
 import com.example.terrariumcare.domain.compatibility.CompatibilityIssue
 import com.example.terrariumcare.domain.compatibility.checkCompatibility
+import com.example.terrariumcare.data.local.enums.CareEventType
+import com.example.terrariumcare.data.local.enums.LogParentType
 import com.example.terrariumcare.domain.model.Animal
+import com.example.terrariumcare.domain.model.CareJournalItem
+import com.example.terrariumcare.domain.model.ClimateReadings
+import com.example.terrariumcare.domain.model.latestClimate
+import com.example.terrariumcare.domain.model.parseReading
 import com.example.terrariumcare.domain.model.Terrarium
 import com.example.terrariumcare.utils.ImageStorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +42,7 @@ data class AssignableAnimal(
 class TerrariumDetailsViewModel @Inject constructor(
     private val repository: TerrariumRepository,
     private val animalRepository: AnimalRepository,
+    private val logRepository: LogRepository,
     private val imageStorageManager: ImageStorageManager,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -64,17 +72,30 @@ class TerrariumDetailsViewModel @Inject constructor(
         .map { animals -> animals.sortedBy { it.name.lowercase() }.map { it.toDomainModel() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val recentLogs: StateFlow<List<LogEntryEntity>> = MutableStateFlow(emptyList())
+    val recentLogs: StateFlow<List<LogEntryEntity>> = logRepository.observeLogsForTerrarium(terrariumId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun logQuickAction(eventType: String, notes: String = "") {
+    val careJournal: StateFlow<List<CareJournalItem>> = recentLogs
+        .map { logs -> logs.mapNotNull { it.toCareJournalItem() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val climate: StateFlow<ClimateReadings> = recentLogs
+        .map { latestClimate(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ClimateReadings())
+
+    fun saveMeasurement(isTemperature: Boolean, text: String) {
+        val value = parseReading(isTemperature, text) ?: return
         viewModelScope.launch {
-            val logEntry = LogEntryEntity(
-                parentId = terrariumId,
-                parentType = "TERRARIUM",
-                eventType = eventType,
-                date = LocalDate.now().toString(),
-                time = LocalTime.now().toString().take(5),
-                notes = notes
+            logRepository.addEntry(
+                LogEntryEntity(
+                    parentId = terrariumId,
+                    parentType = LogParentType.TERRARIUM.name,
+                    eventType = CareEventType.MEASUREMENT.name,
+                    date = LocalDate.now().toString(),
+                    time = LocalTime.now().toString().take(5),
+                    measuredTemperature = if (isTemperature) value else null,
+                    measuredHumidity = if (isTemperature) null else value.toInt()
+                )
             )
         }
     }

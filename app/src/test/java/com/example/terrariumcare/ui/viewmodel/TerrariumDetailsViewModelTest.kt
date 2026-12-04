@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.example.terrariumcare.data.local.entities.TerrariumEntity
 import com.example.terrariumcare.data.local.entities.AnimalEntity
 import com.example.terrariumcare.data.repository.AnimalRepository
+import com.example.terrariumcare.data.repository.LogRepository
 import com.example.terrariumcare.data.repository.TerrariumRepository
 import com.example.terrariumcare.testing.FakeAnimalDao
 import com.example.terrariumcare.testing.FakeLogEntryDao
@@ -32,6 +33,7 @@ class TerrariumDetailsViewModelTest {
     private lateinit var animalDao: FakeAnimalDao
     private lateinit var images: FakeImageStorageManager
     private lateinit var repository: TerrariumRepository
+    private lateinit var logDao: FakeLogEntryDao
 
     @Before
     fun setUp() {
@@ -40,6 +42,7 @@ class TerrariumDetailsViewModelTest {
         animalDao = FakeAnimalDao()
         images = FakeImageStorageManager()
         repository = TerrariumRepository(dao)
+        logDao = FakeLogEntryDao()
     }
 
     @After
@@ -50,7 +53,8 @@ class TerrariumDetailsViewModelTest {
     private fun viewModel(id: Long) =
         TerrariumDetailsViewModel(
             repository,
-            AnimalRepository(animalDao, FakeLogEntryDao()),
+            AnimalRepository(animalDao, logDao),
+            LogRepository(logDao, animalDao),
             images,
             SavedStateHandle(mapOf("terrariumId" to id))
         )
@@ -175,5 +179,72 @@ class TerrariumDetailsViewModelTest {
         viewModel(id).deleteTerrarium {}
 
         assertNull(repository.getTerrariumById(id))
+    }
+
+    @Test
+    fun saveMeasurement_storesTemperatureForThisTerrarium() = runBlocking {
+        val id = seed()
+
+        viewModel(id).saveMeasurement(true, "24,6")
+
+        val saved = logDao.logs.value.single()
+        assertEquals(id, saved.parentId)
+        assertEquals("TERRARIUM", saved.parentType)
+        assertEquals("MEASUREMENT", saved.eventType)
+        assertEquals(24.6, saved.measuredTemperature!!, 0.0)
+        assertNull(saved.measuredHumidity)
+    }
+
+    @Test
+    fun saveMeasurement_storesHumidity() = runBlocking {
+        val id = seed()
+
+        viewModel(id).saveMeasurement(false, "76")
+
+        val saved = logDao.logs.value.single()
+        assertEquals(76, saved.measuredHumidity)
+        assertNull(saved.measuredTemperature)
+    }
+
+    @Test
+    fun saveMeasurement_ignoresInvalidValue() = runBlocking {
+        val id = seed()
+        val vm = viewModel(id)
+
+        vm.saveMeasurement(true, "abc")
+        vm.saveMeasurement(false, "150")
+
+        assertTrue(logDao.logs.value.isEmpty())
+    }
+
+    @Test
+    fun climate_showsLatestSavedMeasurement() = runBlocking {
+        val id = seed()
+        val vm = viewModel(id)
+        val job = vm.climate.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
+
+        vm.saveMeasurement(true, "25")
+        vm.saveMeasurement(false, "70")
+
+        assertEquals(25.0, vm.climate.value.temperature!!, 0.0)
+        assertEquals(70, vm.climate.value.humidity)
+        job.cancel()
+    }
+
+    @Test
+    fun careJournal_listsOnlyThisTerrariumsEntries() = runBlocking {
+        val id = seed()
+        val vm = viewModel(id)
+        val job = vm.careJournal.onEach { }.launchIn(kotlinx.coroutines.CoroutineScope(Dispatchers.Main))
+
+        vm.saveMeasurement(true, "24")
+        logDao.logs.value = logDao.logs.value + com.example.terrariumcare.data.local.entities.LogEntryEntity(
+            id = 99, parentId = id + 1, parentType = "TERRARIUM", eventType = "MISTING",
+            date = "2026-10-31", time = "08:00"
+        )
+
+        assertEquals(1, vm.careJournal.value.size)
+        assertEquals("Pomiar", vm.careJournal.value.single().title)
+        job.cancel()
     }
 }
